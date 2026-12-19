@@ -1,6 +1,7 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
-COPY package*.json ./
+COPY --from=contracts . /contracts
+COPY package*.json .npmrc ./
 RUN npm ci --no-fund --no-audit
 COPY tsconfig.json ./
 COPY src ./src

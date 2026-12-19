@@ -1,0 +1,7 @@
+{
+  "name": "@gofind/assistant-contract",
+  "version": "1.0.0",
+  "private": true,
+  "main": "intent.cjs",
+  "types": "intent.d.cts"
+}
