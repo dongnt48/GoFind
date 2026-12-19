@@ -20,14 +20,17 @@ services:
       PGPASSWORD: local-migration
     volumes:
       - ./backend/prisma/migrations:/migrations:ro
-    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "gofind", "-v", "ON_ERROR_STOP=1", "-f", "/migrations/002_dataset_append/migration.sql", "-f", "/migrations/003_dataset_replace/migration.sql", "-f", "/migrations/004_search_results/migration.sql", "-f", "/migrations/005_single_owner/migration.sql"]
+    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "gofind", "-v", "ON_ERROR_STOP=1", "-f", "/migrations/002_dataset_append/migration.sql", "-f", "/migrations/003_dataset_replace/migration.sql", "-f", "/migrations/004_search_results/migration.sql", "-f", "/migrations/005_single_owner/migration.sql", "-f", "/migrations/006_search_memory/migration.sql", "-f", "/migrations/007_execution/migration.sql", "-f", "/migrations/008_confirmations/migration.sql"]
     depends_on:
       postgres:
         condition: service_healthy
     networks: [private]
 
   ai-service:
-    build: ./ai-service
+    build:
+      context: ./ai-service
+      additional_contexts:
+        contracts: ./contracts
     environment:
       PORT: 8081
       DATABASE_URL: postgresql://ai_service_user:local-ai@postgres:5432/gofind
@@ -42,7 +45,12 @@ services:
     networks: [private]
 
   backend:
-    build: ./backend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    build:
+      context: ./backend
+      additional_contexts:
+        contracts: ./contracts
     environment:
       PORT: 8080
       DATABASE_URL: postgresql://backend_user:local-backend@postgres:5432/gofind?schema=business
@@ -59,7 +67,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 15
-    networks: [private]
+    networks: [private, outbound]
 
   frontend:
     build: ./frontend
@@ -72,6 +80,7 @@ services:
 
 networks:
   web:
+  outbound:
   private:
     internal: true
 volumes:

@@ -1,7 +1,9 @@
+import { PlansPage } from './features/evaluation/plans';
 import { createRoot } from 'react-dom/client';
 import { useLayoutEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { SearchBriefPage } from './features/chat/search-brief-page';
 import { ChatPage } from './features/chat/chat-page';
 import { ClockPage } from './features/evaluation/clock-page';
 import { DatasetLayout } from './features/dataset/dataset-layout';
@@ -94,6 +96,8 @@ function App() {
         ) : (
           <Routes>
             <Route path="/" element={<ChatPage key={actor} actor={actor!} />} />
+            <Route path="/evaluation/plans" element={<PlansPage chatPath={chatPath} />} />
+            <Route path="/search-brief" element={<SearchBriefPage key={actor} actor={actor!} chatPath={chatPath} />} />
             <Route path="/listings" element={<DatasetLayout scope="catalogue" />}>
               <Route index element={<DatasetRecordsPage kind="listings" scope="catalogue" />} />
               <Route path="record/:id" element={<DatasetDetailPage kind="listings" scope="catalogue" />} />

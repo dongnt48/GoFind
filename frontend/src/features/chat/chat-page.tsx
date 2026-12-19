@@ -1,6 +1,8 @@
+import { ConfirmationCard, type Confirmations } from './confirmation-card';
+import { LivePlan } from '../evaluation/plans';
 import { useState, useEffect, useRef } from 'react';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowUp,
   ArrowUpRight,
@@ -67,6 +69,11 @@ export function ChatPage({ actor }: { actor: string }) {
     queryFn: () => api.history(id, actor),
     enabled: !!id && list.isSuccess && !switching,
   });
+  const confirmations = useQuery({
+    queryKey: ['confirmations', actor, id],
+    queryFn: () => api.request<Confirmations>('confirmations/conversation/' + id, undefined, actor),
+    enabled: !!id && thread.isSuccess && !switching,
+  });
   function closeSidebar() {
     setSidebarOpen(false);
     if (sidebarOpen) sidebarToggle.current?.focus();
@@ -81,6 +88,8 @@ export function ChatPage({ actor }: { actor: string }) {
     mutationFn: api.send,
     onSuccess(data, variables) {
       client.invalidateQueries({ queryKey: ['conversations', variables.actor] });
+      client.invalidateQueries({ queryKey: ['confirmations', variables.actor, data.conversationId] });
+      client.invalidateQueries({ queryKey: ['search-brief', variables.actor] });
       const active = client.getQueryData<api.ViewerIdentity>(['evaluation-identity']);
       if (!active || api.chatIdentityKey(active) !== variables.actor || client.isMutating({ mutationKey: ['evaluation-identity'] })) return;
       if (window.location.pathname !== '/' || (variables.id ?? '') !== fromHash(window.location.hash))
@@ -214,16 +223,39 @@ export function ChatPage({ actor }: { actor: string }) {
                   {m.sender === 'assistant' ? (
                     <div className="assistant-content">
                       <p>{m.text}</p>
+                      {m.chatDetails?.planVersion && <Link className="chat-brief-link" to={'/evaluation/plans#' + m.chatDetails.planVersion}>Xem kế hoạch · v{m.chatDetails.planVersion}</Link>}
                       {m.searchResult && <SearchCards result={m.searchResult} />}
+                      {m.chatDetails?.selected_listing && (
+                        <Link className="chat-selected-listing" to={'/listings/record/' + encodeURIComponent(m.chatDetails.selected_listing.id)}>
+                          <House size={16} /> Xem {m.chatDetails.selected_listing.title} ({m.chatDetails.selected_listing.id})
+                          <ArrowUpRight size={15} />
+                        </Link>
+                      )}
+                      {confirmations.data?.cards.filter(card => card.turn === m.turn).map(card => (
+                        <ConfirmationCard key={card.id} card={card} options={confirmations.data!.options}
+                          actor={actor} conversation={id} disabled={busy} />
+                      ))}
+                      {!!m.chatDetails?.assumptions.length && <Link className="chat-brief-link" to="/search-brief">Chỉnh tiêu chí đã nhớ</Link>}
+                      {m.chatDetails?.question?.choices && m.turn === thread.data?.messages.at(-1)?.turn && (
+                        <div className="chat-quick-replies" aria-label="Lựa chọn trả lời">
+                          {m.chatDetails.question.choices.map((choice) => (
+                            <button key={choice.id} disabled={busy} onClick={() => {
+                              setMenu(-1);
+                              post.mutate({ id, actor, text: choice.reply, choiceId: choice.id, choiceTurn: m.turn });
+                            }}>{choice.label}</button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ) : <p>{m.text}</p>}
                 </article>
               ))}
-              {post.isPending && <p>Đang trả lời…</p>}
+              {post.isPending && <LivePlan />}
               <div ref={bottom} />
             </section>
           )}
           <div className="editor">
+            {!id && post.isPending && <LivePlan />}
             {failure && (
               <div role="alert">
                 {failure.message.includes('fetch') ? 'Không kết nối được tới máy chủ.' : failure.message}

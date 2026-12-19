@@ -14,8 +14,27 @@ model User {
   role          String
   conversations Conversation[]
   listings      Listing[]
+  searchBrief   SearchBrief?
 
   @@map("users")
+}
+
+model SearchBrief {
+  userId       String   @id @map("user_id")
+  user         User     @relation(fields: [userId], references: [id])
+  criteria     Json     @default("{}")
+  version      Int      @default(1)
+  lastSearchAt DateTime? @map("last_search_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  @@map("search_briefs")
+}
+
+model CatalogueRevision {
+  singleton Boolean @id @default(true)
+  version   Int     @default(1)
+
+  @@map("catalogue_revision")
 }
 
 model Conversation {
@@ -24,6 +43,9 @@ model Conversation {
   user      User      @relation(fields: [userId], references: [id])
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   messages  Message[]
+  lastResultIds String[] @default([]) @map("last_result_ids")
+  selectedListingId String? @map("selected_listing_id")
+  pendingQuestion Json? @map("pending_question")
 
   @@map("conversations")
 }
@@ -35,6 +57,7 @@ model Message {
   turn           Int
   sender         String
   text           String       @map("redacted_text")
+  chatDetails    Json?        @map("chat_details")
   searchResult   Json?        @map("search_result")
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
 

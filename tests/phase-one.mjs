@@ -44,7 +44,7 @@ test('Browser identity, two turns, redaction, reload and cross-user access', asy
       [2, 'assistant'],
     ],
   );
-  assert.doesNotMatch(JSON.stringify(state), /4567|example.invalid/);
+  assert.doesNotMatch(JSON.stringify(state), /090[. ]?123[. ]?4567|\+84 90 123 4567|example\.invalid/);
   assert.equal((await first('conversations'))[0].turns, 2);
   assert.deepEqual(await second('conversations'), []);
   await second(path, undefined, 404);

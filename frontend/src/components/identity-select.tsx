@@ -20,6 +20,8 @@ export function IdentitySelect() {
       await client.cancelQueries({ queryKey: ['dataset-records'] });
       await client.cancelQueries({ queryKey: ['conversations'] });
       await client.cancelQueries({ queryKey: ['conversation'] });
+      await client.cancelQueries({ queryKey: ['search-brief'] });
+      await client.cancelQueries({ queryKey: ['confirmations'] });
     },
     onSuccess(value) {
       client.setQueryData(['evaluation-identity'], value);
@@ -27,6 +29,8 @@ export function IdentitySelect() {
       client.removeQueries({ queryKey: ['dataset-records'], type: 'inactive' });
       client.removeQueries({ queryKey: ['conversations'], type: 'inactive' });
       client.removeQueries({ queryKey: ['conversation'], type: 'inactive' });
+      client.removeQueries({ queryKey: ['search-brief'], type: 'inactive' });
+      client.removeQueries({ queryKey: ['confirmations'], type: 'inactive' });
     },
     async onError() {
       await client.invalidateQueries({ queryKey: ['evaluation-identity'] });

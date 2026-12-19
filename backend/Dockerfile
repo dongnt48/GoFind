@@ -2,7 +2,8 @@ FROM node:24-bookworm-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 FROM base AS build
-COPY package*.json ./
+COPY --from=contracts . /contracts
+COPY package*.json .npmrc ./
 COPY prisma ./prisma
 RUN npm ci --no-fund --no-audit && npx prisma generate
 COPY tsconfig.json ./

@@ -133,3 +133,17 @@
     background: #152e3052;
   }
 }
+
+.chat-brief-link, .chat-selected-listing {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 9px;
+}
+.chat-quick-replies { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.chat-quick-replies button { border: 1px solid var(--line); color: var(--primary); background: #fff; font-size: 13px; padding: 6px 10px; }
+.chat-quick-replies button:hover:not(:disabled) { background: #e1efe7; }
+.chat-quick-replies button:disabled { opacity: 0.6; }

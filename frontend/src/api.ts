@@ -1,9 +1,9 @@
-type Message = { id: string; sender: 'assistant' | 'user'; text: string; turn: number; searchResult?: SearchResult | null };
+type Message = { id: string; sender: 'assistant' | 'user'; text: string; turn: number; searchResult?: SearchResult | null; chatDetails?: ChatDetails | null };
 export type Conversation = { id: string; messages: Message[] };
 type Summary = { id: string; title: string; updatedAt: string; turns: number };
-type Reply = { conversationId: string; turn: number; mode: 'mock'; messages: Message[] };
+type Reply = { conversationId: string; turn: number; mode: 'mock' | 'model' | 'fallback'; messages: Message[] };
 
-async function request<T>(path: string, body?: object, chatIdentity?: string): Promise<T> {
+export async function request<T>(path: string, body?: object, chatIdentity?: string): Promise<T> {
   const response = await fetch('/api/' + path, {
     ...(body && {
       method: 'POST',
@@ -13,7 +13,7 @@ async function request<T>(path: string, body?: object, chatIdentity?: string): P
       ...(body && { 'Content-Type': 'application/json' }),
       ...(chatIdentity && { 'X-Chat-Identity': encodeURIComponent(chatIdentity) }),
     },
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(55000),
   });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
@@ -23,8 +23,38 @@ async function request<T>(path: string, body?: object, chatIdentity?: string): P
 }
 export const conversations = (actor: string) => request<Summary[]>('conversations', undefined, actor);
 export const history = (id: string, actor: string) => request<Conversation>('conversations/' + encodeURIComponent(id), undefined, actor);
-export const send = ({ id, text, actor }: { id?: string; text: string; actor: string }) =>
-  request<Reply>('chat', { conversationId: id, text }, actor);
+export const send = ({ id, text, actor, choiceId, choiceTurn }: { id?: string; text: string; actor: string; choiceId?: string; choiceTurn?: number }) =>
+  request<Reply>('chat', { conversationId: id, text, choiceId, choiceTurn }, actor);
+
+type ChatDetails = {
+  question?: { kind: string; text: string; choices: { id: string; label: string; reply: string }[] };
+  selected_listing?: ListingRecord;
+  assumptions: string[];
+  choice_turn: number; planVersion?: number;
+};
+
+export type BriefValues = {
+  areas: string[];
+  budget: { value: number; inclusive: boolean };
+  bedrooms: number;
+  pet: 'cat' | 'dog' | 'both' | 'any' | 'none';
+};
+export type BriefField = keyof BriefValues;
+export type BriefEntry<T> = {
+  value: T | null;
+  status: 'confirmed' | 'inferred' | 'missing' | 'stale';
+  source: 'chat' | 'manual' | 'inference' | 'clarification' | null;
+  confirmed_at: string | null;
+  updated_at: string | null;
+};
+export type SearchBrief = {
+  version: number;
+  last_search_at: string | null;
+  criteria: { [K in BriefField]: BriefEntry<BriefValues[K]> };
+};
+export const getSearchBrief = (actor: string) => request<SearchBrief>('search-brief', undefined, actor);
+export const updateSearchBrief = ({ actor, ...body }: { actor: string; field: BriefField; value: BriefValues[BriefField] | null; version: number }) =>
+  request<SearchBrief>('search-brief', body, actor);
 
 type DatasetCounts = { places: number; listings: number; viewingSlots: number };
 type DatasetError = { valid: false; errorCount: number; errors: { path: string; message: string }[] };

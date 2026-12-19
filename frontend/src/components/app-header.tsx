@@ -1,4 +1,4 @@
-import { Clock3, Database, MessageCircle } from 'lucide-react';
+import { Activity, ClipboardList, Clock3, Database, MessageCircle } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { IdentitySelect } from './identity-select';
 
@@ -14,9 +14,17 @@ export function AppHeader({ chatPath = '/' }: { chatPath?: string }) {
           <MessageCircle size={18} />
           <span>Trợ lý AI</span>
         </NavLink>
+        <NavLink to="/search-brief" end>
+          <ClipboardList size={18} />
+          <span>Search Brief</span>
+        </NavLink>
         <NavLink to="/listings">
           <Database size={18} />
           <span>Data</span>
+        </NavLink>
+        <NavLink to="/evaluation/plans" end>
+          <Activity size={18} />
+          <span>Kế hoạch và model</span>
         </NavLink>
         <NavLink to="/evaluation/clock" end>
           <Clock3 size={18} />
