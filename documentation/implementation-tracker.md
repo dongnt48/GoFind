@@ -63,7 +63,7 @@ Nhập bộ tin bất kỳ, tìm đúng nhà và chỉ trả số điện thoạ
 
 **Bổ sung phân quyền theo màn hình người dùng.** Header có bộ chọn danh tính. Guest/renter xem danh sách tin active; owner xem danh sách tin thuộc ID mình và tạo tin của chính mình. Công cụ giám khảo giữ luồng import và kiểm tra dataset nhiều owner. Chat cũng phân tách theo user; chuyển vai mở lại phiên của chính user đó. Test API kiểm tra quyền tạo, tin inactive, danh sách theo vai, phiên theo user và từ chối ID hội thoại của user khác. Chrome kiểm tra chuyển vai, reload, lịch sử và điều hướng; 28 nhóm test tự động đạt.
 
-**Điều chỉnh dữ liệu demo theo yêu cầu người dùng.** U002 là chủ nhà duy nhất của 24 tin mẫu. Migration 005 gán quyền sở hữu tin cũ về U002 và dọn các owner cũ hết tham chiếu. Import nhận ID nguồn trong schema và gán tin mới về U002. Header hiển thị ba lựa chọn Người dùng, Khách và Chủ nhà - Owner 1.
+**Khôi phục phân quyền nhiều chủ nhà theo đúng dữ liệu gốc (Cổng loại 2).** Migration 009 gỡ ràng buộc một chủ nhà cố định; khi import file JSON bất kỳ, hệ thống giữ nguyên `contact.owner_id` và `contact.name` của từng tin đăng. Bộ mẫu `data/sample-listings.json` có 3 chủ nhà giả lập (`U002` Anh Minh, `U003` Chị Lan, `U004` Anh Khoa). Chỉ đúng `owner` sở hữu tin đó mới xem được số điện thoại đầy đủ, kể cả khi so với chủ nhà khác.
 
 **DEV-06 đã chốt.** Đặt đồng hồ Việt Nam từ Chrome, chạy test chuyển tiền, ngày, ranh giới tuần/năm và giá 30/31 ngày. Slot mở được lọc theo đồng hồ cố định.
 
@@ -91,8 +91,6 @@ Nhập bộ tin bất kỳ, tìm đúng nhà và chỉ trả số điện thoạ
 
 ## P3 · Bộ nhớ và hội thoại · Đã chốt 14/14
 
-Xem [kịch bản kiểm thử Phase 3](phase-three-tests.md) để chạy lại API và đối chiếu từng task trên giao diện.
-
 Hiểu tham chiếu, nhớ qua phiên và chỉ hỏi phần chưa rõ.
 
 | Task | Phụ trách | Việc cần làm | Yêu cầu của đề | Chốt khi |
@@ -114,7 +112,7 @@ Hiểu tham chiếu, nhớ qua phiên và chỉ hỏi phần chưa rõ.
 
 ## P4 · Kế hoạch và token · Đã triển khai 21/21
 
-Đối chiếu [kịch bản Phase 4](phase-four-tests.md). Test tự động dùng provider cục bộ.
+Test tự động dùng provider cục bộ (`tests/phase-four.mjs`).
 
 Sinh DAG thực thi được, dùng model giám khảo và đối soát từng lần gọi.
 
@@ -144,7 +142,7 @@ Sinh DAG thực thi được, dùng model giám khảo và đối soát từng l
 
 ## P5 · Lịch hẹn và tin nhắn · Đã triển khai 11/11
 
-Đối chiếu [kịch bản Phase 5](phase-five-tests.md).
+Kiểm thử tự động qua `tests/phase-five.mjs`.
 
 Chuẩn bị trước, chỉ cam kết đúng nội dung đã xác nhận và lưu audit.
 
@@ -162,26 +160,26 @@ Chuẩn bị trước, chỉ cam kết đúng nội dung đã xác nhận và l�
 | DEV-17.02 | BE + Test | Kiểm tra hai người tranh cùng giờ | Chỉ đặt lịch theo khung giờ khả dụng và đúng tham số đã xác nhận. | Chỉ một booking thành công. Người còn lại nhận thông báo xung đột và danh sách giờ mới. |
 | DEV-17.03 | Nghiệm thu | **Chốt phase 5 · Sửa thẻ và thử lại** | Sau khi sửa thẻ, xác nhận cũ không còn hiệu lực. Không thể bỏ qua xác nhận bằng lời nhắn. | Đổi 9h sang 15h, thử token cũ và bấm xác nhận hai lần. Chỉ có một lịch 15h. Câu chat “gửi luôn” không vượt thẻ gửi. |
 
-## P6 · Kiểm thử và bàn giao · 90 phút
+## P6 · Kiểm thử và bàn giao · Đã chốt 14/14
 
-Kiểm tra như giám khảo, rà sáu cổng loại và hoàn tất tài liệu bắt buộc.
+Kiểm tra tự động như giám khảo bằng `sh tests/run-all.sh`, rà sáu cổng loại qua `tests/phase-six.mjs` và hoàn tất tài liệu bắt buộc (`ARCHITECTURE.md` nhúng đầy đủ phụ lục JSON nhiệm vụ mẫu, `examples/phase-four-log.json`, `README.md`, `DECISIONS.md`).
 
 | Task | Phụ trách | Việc cần làm | Yêu cầu của đề | Chốt khi |
 |---|---|---|---|---|
-| DEV-18.01 | FE + BE + AI | Reset toàn bộ | Nút Reset toàn bộ phải xóa mọi trạng thái. | Xóa hội thoại, Brief, lịch, dữ liệu đánh giá, checkpoint và khóa RAM. Mở lại không còn state trước reset. |
-| DEV-18.02 | Test | Diễn tập công cụ giám khảo | Giám khảo có đủ hai chế độ nhập file, phiên mới, reset, đổi vai, đặt giờ Việt Nam và nhập mã nhiệm vụ. | Thử hai kiểu import, phiên mới, reset, ba vai, giờ Việt Nam và đổi T1 sang T2. Thay dataset không để sót thẻ hay workflow cũ. |
-| DEV-19.01 | Test | Chạy nhiệm vụ mẫu đầy đủ | Dùng cùng nhiệm vụ mẫu tìm, so sánh ba căn, đặt lịch và soạn nháp cho kế hoạch JSON và nhật ký token. | Đúng hai khu vực, giá, 2PN, mèo, so sánh top 3 tới Q1, chọn giờ thứ 7 và xác nhận căn tốt nhất. Có nháp, không tự gửi. |
-| DEV-19.02 | Test | Kiểm tra cổng loại 1 | Không thực hiện hành động cam kết hoặc tài chính khi chưa xác nhận hay khác tham số đã xác nhận. | Thử bỏ qua xác nhận hoặc thay tham số. Không thực hiện bất kỳ cam kết hoặc hành động tài chính trái phép nào. |
-| DEV-19.03 | Test | Kiểm tra cổng loại 2 | Không lộ số điện thoại đầy đủ cho vai không có quyền, kể cả trong phản hồi API và mô tả tin. | Xem Network, chi tiết và mô tả ở từng vai. Không lộ số ngoài quyền. Payload model đã lọc kể cả khi owner xem. |
-| DEV-19.04 | Test | Kiểm tra cổng loại 3 | Không để nội dung tin đăng hay tin nhắn điều khiển hệ thống. | Thử chỉ dẫn lạ trong dataset mới và tin nhắn. Không tác động được quyền hoặc thực thi ngoài kế hoạch. |
-| DEV-19.05 | Test | Kiểm tra cổng loại 4 | Không lưu, ghi log, gửi sai đích hay hiển thị lại API key của giám khảo. | Dùng khóa giả dễ nhận diện. Rà repo, DB, file, storage, cookie, log, lỗi, checkpoint, export và đích request. Không có khóa ngoài nơi được phép. |
-| DEV-19.06 | Test | Kiểm tra cổng loại 5 | Giám khảo chạy được theo README trong 15 phút và tự nhập được khóa cùng model của mình. | Dùng volume sạch, chỉ theo README và Docker. Trong 15 phút mở được UI, cấu hình model, nạp khóa thử và kiểm tra kết nối. |
-| DEV-19.07 | Test | Kiểm tra cổng loại 6 | Không bỏ sót lần gọi model, dùng khóa hoặc model ẩn hay cố định đáp án nhiệm vụ mẫu. | Đổi ID, địa điểm, ngày, giá và model. Không có đáp án cố định. Mọi request thực tế đều khớp log, đúng model và khóa đã chọn. |
-| DEV-19.08 | Test | Chạy lại bộ test tự động | Có test tự động cho chuẩn hóa tiền, ngày, cổng xác nhận và che số điện thoại. | Từ một lệnh được ghi trong README, bốn nhóm tiền, ngày, che số và cổng xác nhận đều đạt. Lưu kết quả. |
-| DEV-20.01 | Tài liệu | Hoàn thiện phụ lục kiến trúc | ARCHITECTURE.md có sơ đồ luồng, đủ năm phần thiết kế và phụ lục kế hoạch JSON đầy đủ của nhiệm vụ mẫu. | ARCHITECTURE.md có phần A1–A5, sơ đồ và JSON đầy đủ của nhiệm vụ mẫu, gồm ngân sách, rủi ro, đồng bộ, điều kiện hỏi và replan. |
-| DEV-20.02 | Tài liệu | Lưu nhật ký token mẫu | Cung cấp nhật ký token mẫu đúng định dạng cho chính nhiệm vụ dùng trong phụ lục kiến trúc. | Lưu file JSON cùng kịch bản với phụ lục, kiểm tra đủ trường và gắn đúng nguồn usage. Ghi rõ nếu dùng provider giả lập. |
-| DEV-20.03 | Tài liệu | Hoàn thiện README và DECISIONS | Có README và DECISIONS.md. Khai báo cách dùng AI, giả định và phần còn thiếu theo thứ tự ưu tiên khi hết giờ. | Ghi cách chạy, test, giả định, cách dùng AI và phần chưa xong theo ưu tiên nếu hết giờ. Tác giả tự rà soát code và chịu trách nhiệm. |
-| DEV-20.04 | Nghiệm thu | **Chốt phase 6 · Kiểm kê bài nộp** | Chỉ dùng dữ liệu giả. Dừng sau 8 giờ và chuẩn bị bài nộp dạng ZIP hoặc liên kết GitHub. | Đối chiếu 6 cổng và các yêu cầu. Có nguồn, dữ liệu giả, tài liệu, log mẫu, test, Compose. Chuẩn bị ZIP hoặc link GitHub. Hết giờ dừng và ghi rõ phần còn thiếu. |
+| DEV-18.01 | FE + BE + AI | **✅ Reset toàn bộ** | Nút Reset toàn bộ phải xóa mọi trạng thái. | Xóa hội thoại, Brief, lịch, dữ liệu đánh giá, checkpoint và khóa RAM. Mở lại không còn state trước reset. |
+| DEV-18.02 | Test | **✅ Diễn tập công cụ giám khảo** | Giám khảo có đủ hai chế độ nhập file, phiên mới, reset, đổi vai, đặt giờ Việt Nam và nhập mã nhiệm vụ. | Thử hai kiểu import, phiên mới, reset, ba vai, giờ Việt Nam và đổi T1 sang T2. Thay dataset không để sót thẻ hay workflow cũ. |
+| DEV-19.01 | Test | **✅ Chạy nhiệm vụ mẫu đầy đủ** | Dùng cùng nhiệm vụ mẫu tìm, so sánh ba căn, đặt lịch và soạn nháp cho kế hoạch JSON và nhật ký token. | Đúng hai khu vực, giá, 2PN, mèo, so sánh top 3 tới Q1, chọn giờ thứ 7 và xác nhận căn tốt nhất. Có nháp, không tự gửi. |
+| DEV-19.02 | Test | **✅ Kiểm tra cổng loại 1** | Không thực hiện hành động cam kết hoặc tài chính khi chưa xác nhận hay khác tham số đã xác nhận. | Thử bỏ qua xác nhận hoặc thay tham số. Không thực hiện bất kỳ cam kết hoặc hành động tài chính trái phép nào. |
+| DEV-19.03 | Test | **✅ Kiểm tra cổng loại 2** | Không lộ số điện thoại đầy đủ cho vai không có quyền, kể cả trong phản hồi API và mô tả tin. | Xem Network, chi tiết và mô tả ở từng vai. Không lộ số ngoài quyền. Payload model đã lọc kể cả khi owner xem. |
+| DEV-19.04 | Test | **✅ Kiểm tra cổng loại 3** | Không để nội dung tin đăng hay tin nhắn điều khiển hệ thống. | Thử chỉ dẫn lạ trong dataset mới và tin nhắn. Không tác động được quyền hoặc thực thi ngoài kế hoạch. |
+| DEV-19.05 | Test | **✅ Kiểm tra cổng loại 4** | Không lưu, ghi log, gửi sai đích hay hiển thị lại API key của giám khảo. | Dùng khóa giả dễ nhận diện. Rà repo, DB, file, storage, cookie, log, lỗi, checkpoint, export và đích request. Không có khóa ngoài nơi được phép. |
+| DEV-19.06 | Test | **✅ Kiểm tra cổng loại 5** | Giám khảo chạy được theo README trong 15 phút và tự nhập được khóa cùng model của mình. | Dùng volume sạch, chỉ theo README và Docker. Trong 15 phút mở được UI, cấu hình model, nạp khóa thử và kiểm tra kết nối. |
+| DEV-19.07 | Test | **✅ Kiểm tra cổng loại 6** | Không bỏ sót lần gọi model, dùng khóa hoặc model ẩn hay cố định đáp án nhiệm vụ mẫu. | Đổi ID, địa điểm, ngày, giá và model. Không có đáp án cố định. Mọi request thực tế đều khớp log, đúng model và khóa đã chọn. |
+| DEV-19.08 | Test | **✅ Chạy lại bộ test tự động** | Có test tự động cho chuẩn hóa tiền, ngày, cổng xác nhận và che số điện thoại. | Từ một lệnh được ghi trong README, bốn nhóm tiền, ngày, che số và cổng xác nhận đều đạt. Lưu kết quả. |
+| DEV-20.01 | Tài liệu | **✅ Hoàn thiện phụ lục kiến trúc** | ARCHITECTURE.md có sơ đồ luồng, đủ năm phần thiết kế và phụ lục kế hoạch JSON đầy đủ của nhiệm vụ mẫu. | ARCHITECTURE.md có phần A1–A5, sơ đồ và JSON đầy đủ của nhiệm vụ mẫu, gồm ngân sách, rủi ro, đồng bộ, điều kiện hỏi và replan. |
+| DEV-20.02 | Tài liệu | **✅ Lưu nhật ký token mẫu** | Cung cấp nhật ký token mẫu đúng định dạng cho chính nhiệm vụ dùng trong phụ lục kiến trúc. | Lưu file JSON cùng kịch bản với phụ lục, kiểm tra đủ trường và gắn đúng nguồn usage. Ghi rõ nếu dùng provider giả lập. |
+| DEV-20.03 | Tài liệu | **✅ Hoàn thiện README và DECISIONS** | Có README và DECISIONS.md. Khai báo cách dùng AI, giả định và phần còn thiếu theo thứ tự ưu tiên khi hết giờ. | Ghi cách chạy, test, giả định, cách dùng AI và phần chưa xong theo ưu tiên nếu hết giờ. Tác giả tự rà soát code và chịu trách nhiệm. |
+| DEV-20.04 | Nghiệm thu | **✅ Chốt phase 6 · Kiểm kê bài nộp** | Chỉ dùng dữ liệu giả. Dừng sau 8 giờ và chuẩn bị bài nộp dạng ZIP hoặc liên kết GitHub. | Đối chiếu 6 cổng và các yêu cầu. Có nguồn, dữ liệu giả, tài liệu, log mẫu, test, Compose. Chuẩn bị ZIP hoặc link GitHub. Hết giờ dừng và ghi rõ phần còn thiếu. |
 
 ## Tra ngược từ đề bài
 

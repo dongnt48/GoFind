@@ -2,7 +2,7 @@
 
 Mỗi phase kết thúc bằng một kịch bản chạy thử. [Bảng đối chiếu 88 việc nhỏ](implementation-tracker.md) liên kết từng việc với yêu cầu trong đề. Cập nhật trạng thái và bằng chứng trong [bảng Excel](implementation-tracker.xlsx). Một nhóm DEV dưới đây hoàn thành khi đã chốt các việc nhỏ cùng mã. Mã DEV dùng để quản lý công việc phát triển, tách riêng với mã đánh giá T1, T2 của giám khảo.
 
-**Đã triển khai Phase 1 đến Phase 5 (74/88 việc).** Docker Compose chạy trên volume mới và volume cũ. Phase 3 đã kiểm tra Search Brief theo user, hội thoại qua phiên và câu hỏi làm rõ. Kết quả mong đợi và cách chạy nằm trong [kịch bản Phase 3](phase-three-tests.md) và [kịch bản Phase 4](phase-four-tests.md). Phase 4 đã thử nghiệm với provider cục bộ. Phase 5 có [kịch bản test riêng](phase-five-tests.md).
+**Đã triển khai và kiểm thử toàn bộ Phase 1 đến Phase 6 (88/88 việc).** Docker Compose chạy trên volume mới và volume cũ; lệnh `sh tests/run-all.sh` kiểm tra tự động toàn bộ các phase và sáu cổng loại ngay trong container.
 
 | Phase | Thời gian tính từ lúc bắt đầu | Ngân sách | Kết quả cần trình diễn |
 |---|---|---:|---|
@@ -71,9 +71,9 @@ Mỗi phase kết thúc bằng một kịch bản chạy thử. [Bảng đối c
 
 | Việc | Phụ thuộc | Phạm vi | Tiêu chí hoàn thành |
 |---|---|---|---|
-| [ ] DEV-18 · Kiểm tra công cụ giám khảo | DEV-14, DEV-17 | Cả ba ứng dụng | Phiên mới giữ Brief. Reset toàn bộ xóa cả state AI, checkpoint và khóa trong RAM. Import thay thế không còn tham chiếu cũ. Đổi task ID áp dụng cho lần gọi tiếp theo. |
-| [ ] DEV-19 · Chạy thử từ môi trường sạch | DEV-18 | Docker, kiểm thử | Chạy README trên volume thử riêng trong 15 phút. Chạy bộ test tự động, nhiệm vụ mẫu và biến thể đổi địa điểm, giá, ngày, ID. Kiểm tra cả API, payload tới provider, log, checkpoint và file export để phát hiện rò rỉ. |
-| [ ] DEV-20 · Hoàn thiện tài liệu và ví dụ | DEV-19 | Tài liệu | README có cách chạy và test. ARCHITECTURE.md có sơ đồ, bộ nhớ, ma trận rủi ro, quy tắc hỏi, kế hoạch JSON đầy đủ của đề và ước lượng tiết kiệm token kèm đánh đổi. Lưu log mẫu đúng schema. DECISIONS.md ghi giả định, cách dùng AI và phần còn thiếu theo ưu tiên. |
+| [x] DEV-18 · Kiểm tra công cụ giám khảo | DEV-14, DEV-17 | Cả ba ứng dụng | Phiên mới giữ Brief. Reset toàn bộ xóa cả state AI, checkpoint và khóa trong RAM. Import thay thế không còn tham chiếu cũ. Đổi task ID áp dụng cho lần gọi tiếp theo. |
+| [x] DEV-19 · Chạy thử từ môi trường sạch | DEV-18 | Docker, kiểm thử | Chạy README trên volume thử riêng trong 15 phút. Chạy bộ test tự động, nhiệm vụ mẫu và biến thể đổi địa điểm, giá, ngày, ID. Kiểm tra cả API, payload tới provider, log, checkpoint và file export để phát hiện rò rỉ. |
+| [x] DEV-20 · Hoàn thiện tài liệu và ví dụ | DEV-19 | Tài liệu | README có cách chạy và test. ARCHITECTURE.md có sơ đồ, bộ nhớ, ma trận rủi ro, quy tắc hỏi, kế hoạch JSON đầy đủ của đề và ước lượng tiết kiệm token kèm đánh đổi. Lưu log mẫu đúng schema. DECISIONS.md ghi giả định, cách dùng AI và phần còn thiếu theo ưu tiên. |
 
 **Khi thiếu giờ** — Giữ giao diện dạng bảng, bỏ hiệu ứng, đồ thị tương tác, streaming, đăng nhập thật và bản đồ. Giữ thời gian kiểm tra sáu cổng loại. Đến giới hạn 8 giờ thì dừng và ghi rõ phần chưa xong. Không ghi số token giả lập thành số đo thực tế.
 

@@ -1,11 +1,11 @@
 {
-  "run_id": "c2c41de3-376a-46d7-abc2-10541ca6ddd7",
-  "model": "fixture-4",
-  "provider_host": "127.0.0.1:34765",
+  "run_id": "b6528bff-d489-4c1e-b0cc-cdb98f37f930",
+  "model": "fixture-openai-compat",
+  "provider_host": "127.0.0.1:11434",
   "tasks": [
     {
       "task_id": "T1",
-      "duration_ms": 106,
+      "duration_ms": 246,
       "plan": {
         "joins": [
           "compose"
@@ -112,8 +112,8 @@
             "needs_confirmation": false
           },
           {
-            "id": "search",
-            "goal": "Kiểm tra tin active và lưu thứ tự thẻ",
+            "id": "select",
+            "goal": "Kiểm tra căn đang chọn và trạng thái tin",
             "agent": "code",
             "budget": {
               "calls": 0,
@@ -125,136 +125,9 @@
               "prepare.output"
             ],
             "status": "done",
-            "done_when": "validate:search",
-            "depends_on": [
-              "prepare"
-            ],
-            "on_failure": {
-              "replan": "brief_or_catalogue_changed",
-              "retries": 0,
-              "ask_when": "required_input_missing",
-              "fallback": "stop"
-            },
-            "duration_ms": 0,
-            "tokens_used": 0,
-            "token_budget": 0,
-            "allowed_tools": [
-              "catalogue.verify"
-            ],
-            "output_schema": {
-              "type": "object",
-              "$schema": "https://json-schema.org/draft/2020-12/schema",
-              "required": [
-                "listings"
-              ],
-              "properties": {
-                "listings": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "price_vnd",
-                      "distance_km",
-                      "size_m2"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "size_m2": {
-                        "type": "number",
-                        "exclusiveMinimum": 0
-                      },
-                      "price_vnd": {
-                        "type": "integer",
-                        "maximum": 9007199254740991,
-                        "exclusiveMinimum": 0
-                      },
-                      "distance_km": {
-                        "anyOf": [
-                          {
-                            "type": "number",
-                            "minimum": 0
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      }
-                    },
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "additionalProperties": false
-            },
-            "needs_confirmation": false
-          },
-          {
-            "id": "compare",
-            "goal": "So sánh giá và khoảng cách đã tính",
-            "agent": "code",
-            "budget": {
-              "calls": 0,
-              "time_ms": 9000,
-              "input_tokens": 0,
-              "output_tokens": 0
-            },
-            "inputs": [
-              "prepare.output",
-              "search.output"
-            ],
-            "status": "done",
-            "done_when": "validate:compare",
-            "depends_on": [
-              "search"
-            ],
-            "on_failure": {
-              "replan": "brief_or_catalogue_changed",
-              "retries": 0,
-              "ask_when": "required_input_missing",
-              "fallback": "stop"
-            },
-            "duration_ms": 0,
-            "tokens_used": 0,
-            "token_budget": 0,
-            "allowed_tools": [
-              "compare"
-            ],
-            "output_schema": {
-              "type": "object",
-              "$schema": "https://json-schema.org/draft/2020-12/schema",
-              "required": [
-                "text"
-              ],
-              "properties": {
-                "text": {
-                  "type": "string"
-                }
-              },
-              "additionalProperties": false
-            },
-            "needs_confirmation": false
-          },
-          {
-            "id": "select",
-            "goal": "Kiểm tra căn đang chọn và trạng thái tin",
-            "agent": "code",
-            "budget": {
-              "calls": 0,
-              "time_ms": 9000,
-              "input_tokens": 0,
-              "output_tokens": 0
-            },
-            "inputs": [
-              "prepare.output",
-              "search.output"
-            ],
-            "status": "done",
             "done_when": "validate:select",
             "depends_on": [
-              "search"
+              "prepare"
             ],
             "on_failure": {
               "replan": "brief_or_catalogue_changed",
@@ -309,7 +182,7 @@
               "ask_when": "required_input_missing",
               "fallback": "stop"
             },
-            "duration_ms": 2,
+            "duration_ms": 5,
             "tokens_used": 0,
             "token_budget": 0,
             "allowed_tools": [
@@ -333,8 +206,8 @@
             "needs_confirmation": false
           },
           {
-            "id": "draft",
-            "goal": "Soạn nháp theo căn đã chọn",
+            "id": "compose",
+            "goal": "Tổng hợp kết quả và điểm đáng chú ý",
             "agent": "code",
             "budget": {
               "calls": 0,
@@ -344,58 +217,13 @@
             },
             "inputs": [
               "prepare.output",
-              "select.output"
-            ],
-            "status": "done",
-            "done_when": "validate:draft",
-            "depends_on": [
-              "select"
-            ],
-            "on_failure": {
-              "replan": "brief_or_catalogue_changed",
-              "retries": 0,
-              "ask_when": "required_input_missing",
-              "fallback": "stop"
-            },
-            "duration_ms": 1,
-            "tokens_used": 0,
-            "token_budget": 0,
-            "allowed_tools": [
-              "draft"
-            ],
-            "output_schema": {
-              "type": "object",
-              "$schema": "https://json-schema.org/draft/2020-12/schema",
-              "required": [
-                "text"
-              ],
-              "properties": {
-                "text": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "additionalProperties": false
-            },
-            "needs_confirmation": false
-          },
-          {
-            "id": "clarify",
-            "goal": "Kiểm tra câu hỏi và các lựa chọn",
-            "agent": "code",
-            "budget": {
-              "calls": 0,
-              "time_ms": 9000,
-              "input_tokens": 0,
-              "output_tokens": 0
-            },
-            "inputs": [
-              "prepare.output",
+              "select.output",
               "slots.output"
             ],
             "status": "done",
-            "done_when": "validate:clarify",
+            "done_when": "validate:compose",
             "depends_on": [
+              "select",
               "slots"
             ],
             "on_failure": {
@@ -407,63 +235,6 @@
             "duration_ms": 0,
             "tokens_used": 0,
             "token_budget": 0,
-            "allowed_tools": [
-              "clarify"
-            ],
-            "output_schema": {
-              "type": "object",
-              "$schema": "https://json-schema.org/draft/2020-12/schema",
-              "required": [
-                "question"
-              ],
-              "properties": {
-                "question": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "additionalProperties": false
-            },
-            "needs_confirmation": false
-          },
-          {
-            "id": "compose",
-            "goal": "Tổng hợp kết quả và điểm đáng chú ý",
-            "agent": "assistant",
-            "budget": {
-              "calls": 2,
-              "time_ms": 16000,
-              "input_tokens": 8192,
-              "output_tokens": 256
-            },
-            "inputs": [
-              "prepare.output",
-              "search.output",
-              "compare.output",
-              "select.output",
-              "slots.output",
-              "draft.output",
-              "clarify.output"
-            ],
-            "status": "done",
-            "done_when": "validate:compose",
-            "depends_on": [
-              "search",
-              "compare",
-              "select",
-              "slots",
-              "draft",
-              "clarify"
-            ],
-            "on_failure": {
-              "replan": "brief_or_catalogue_changed",
-              "retries": 1,
-              "ask_when": "required_input_missing",
-              "fallback": "deterministic"
-            },
-            "duration_ms": 10,
-            "tokens_used": 130,
-            "token_budget": 8448,
             "allowed_tools": [
               "compose"
             ],
@@ -496,7 +267,7 @@
               "prepare.output",
               "compose.output"
             ],
-            "status": "waiting",
+            "status": "done",
             "done_when": "validate:confirm",
             "depends_on": [
               "compose"
@@ -531,31 +302,30 @@
           }
         ],
         "budget": {
-          "calls": 2,
-          "time_ms": 88000,
-          "input_tokens": 8192,
-          "output_tokens": 256
+          "calls": 0,
+          "time_ms": 45000,
+          "input_tokens": 0,
+          "output_tokens": 0
         },
-        "version": 121,
-        "parallel": [
-          [
-            "compare",
-            "select"
-          ],
-          [
-            "slots",
-            "draft"
-          ]
-        ],
+        "resumes": 204,
+        "version": 205,
+        "parallel": [],
         "near_limit": "Dừng gọi model, trả dữ liệu đã kiểm tra bằng code",
-        "replan_when": "Brief hoặc bộ tin thay đổi trước khi lưu lượt"
+        "replan_when": "Brief hoặc bộ tin thay đổi trước khi lưu lượt",
+        "confirmation_results": [
+          {
+            "action": "book",
+            "status": "done",
+            "card_id": "c0d4a700-7763-49b7-8e62-c9b62ec76c1a"
+          }
+        ]
       },
       "turns": [
         {
           "turn": 0,
           "status": "done",
-          "duration_ms": 19,
-          "conversation_id": "ef6a1023-758d-454a-a30e-1f5551c5a6e7",
+          "duration_ms": 20,
+          "conversation_id": "1a3f5eda-9d09-4830-95b0-b1036ff24a6c",
           "plan": {
             "joins": [],
             "risks": [
@@ -570,9 +340,9 @@
                 "agent": "assistant",
                 "budget": {
                   "calls": 1,
-                  "time_ms": 8000,
+                  "time_ms": 20000,
                   "input_tokens": 4096,
-                  "output_tokens": 128
+                  "output_tokens": 256
                 },
                 "inputs": [
                   "model_config"
@@ -586,9 +356,9 @@
                   "ask_when": "required_input_missing",
                   "fallback": "deterministic"
                 },
-                "duration_ms": 10,
-                "tokens_used": 130,
-                "token_budget": 4224,
+                "duration_ms": 11,
+                "tokens_used": 44,
+                "token_budget": 4352,
                 "allowed_tools": [
                   "probe"
                 ],
@@ -610,24 +380,24 @@
             ],
             "budget": {
               "calls": 1,
-              "time_ms": 8000,
+              "time_ms": 20000,
               "input_tokens": 4096,
-              "output_tokens": 128
+              "output_tokens": 256
             },
-            "version": 120,
+            "version": 203,
             "parallel": [],
             "near_limit": "Dừng gọi model, trả dữ liệu đã kiểm tra bằng code",
             "replan_when": "Brief hoặc bộ tin thay đổi trước khi lưu lượt"
           },
           "call_ids": [
-            "94795ae0-c95d-4339-8115-8235ef41cacf"
+            "f9c610dc-f915-4950-afca-8f3d11458cfc"
           ]
         },
         {
           "turn": 1,
           "status": "waiting",
-          "duration_ms": 87,
-          "conversation_id": "2b060fa8-1444-480d-9913-dc0387feb2d6",
+          "duration_ms": 105,
+          "conversation_id": "3c88a139-0730-4d25-a077-30da65031840",
           "plan": {
             "joins": [
               "compose"
@@ -663,7 +433,7 @@
                   "ask_when": "required_input_missing",
                   "fallback": "stop"
                 },
-                "duration_ms": 11,
+                "duration_ms": 14,
                 "tokens_used": 0,
                 "token_budget": 0,
                 "allowed_tools": [
@@ -931,7 +701,7 @@
                   "ask_when": "required_input_missing",
                   "fallback": "stop"
                 },
-                "duration_ms": 2,
+                "duration_ms": 3,
                 "tokens_used": 0,
                 "token_budget": 0,
                 "allowed_tools": [
@@ -979,7 +749,7 @@
                   "ask_when": "required_input_missing",
                   "fallback": "stop"
                 },
-                "duration_ms": 1,
+                "duration_ms": 0,
                 "tokens_used": 0,
                 "token_budget": 0,
                 "allowed_tools": [
@@ -1054,9 +824,9 @@
                 "agent": "assistant",
                 "budget": {
                   "calls": 2,
-                  "time_ms": 16000,
+                  "time_ms": 40000,
                   "input_tokens": 8192,
-                  "output_tokens": 256
+                  "output_tokens": 512
                 },
                 "inputs": [
                   "prepare.output",
@@ -1083,9 +853,9 @@
                   "ask_when": "required_input_missing",
                   "fallback": "deterministic"
                 },
-                "duration_ms": 10,
-                "tokens_used": 130,
-                "token_budget": 8448,
+                "duration_ms": 18,
+                "tokens_used": 132,
+                "token_budget": 8704,
                 "allowed_tools": [
                   "compose"
                 ],
@@ -1154,11 +924,11 @@
             ],
             "budget": {
               "calls": 2,
-              "time_ms": 88000,
+              "time_ms": 112000,
               "input_tokens": 8192,
-              "output_tokens": 256
+              "output_tokens": 512
             },
-            "version": 121,
+            "version": 204,
             "parallel": [
               [
                 "compare",
@@ -1173,18 +943,339 @@
             "replan_when": "Brief hoặc bộ tin thay đổi trước khi lưu lượt"
           },
           "call_ids": [
-            "900c3df3-79ac-42af-9f37-9210985d5cd9"
+            "87091143-878f-4507-bf7f-7bb74e5aa294"
           ]
+        },
+        {
+          "turn": 2,
+          "status": "done",
+          "duration_ms": 121,
+          "conversation_id": "3c88a139-0730-4d25-a077-30da65031840",
+          "plan": {
+            "joins": [
+              "compose"
+            ],
+            "risks": [
+              "Giá hoặc lịch thay đổi",
+              "Kết quả model sai schema",
+              "Cam kết cần xác nhận"
+            ],
+            "steps": [
+              {
+                "id": "prepare",
+                "goal": "Đọc Brief, giải nghĩa yêu cầu và tra dữ liệu phù hợp",
+                "agent": "code",
+                "budget": {
+                  "calls": 0,
+                  "time_ms": 9000,
+                  "input_tokens": 0,
+                  "output_tokens": 0
+                },
+                "inputs": [
+                  "brief",
+                  "turn",
+                  "catalogue",
+                  "conversation"
+                ],
+                "status": "done",
+                "done_when": "validate:prepare",
+                "depends_on": [],
+                "on_failure": {
+                  "replan": "brief_or_catalogue_changed",
+                  "retries": 0,
+                  "ask_when": "required_input_missing",
+                  "fallback": "stop"
+                },
+                "duration_ms": 11,
+                "tokens_used": 0,
+                "token_budget": 0,
+                "allowed_tools": [
+                  "prepare"
+                ],
+                "output_schema": {
+                  "type": "object",
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "required": [
+                    "listings",
+                    "selected_id",
+                    "question"
+                  ],
+                  "properties": {
+                    "listings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "price_vnd",
+                          "distance_km",
+                          "size_m2"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "size_m2": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "price_vnd": {
+                            "type": "integer",
+                            "maximum": 9007199254740991,
+                            "exclusiveMinimum": 0
+                          },
+                          "distance_km": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "question": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "selected_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "needs_confirmation": false
+              },
+              {
+                "id": "select",
+                "goal": "Kiểm tra căn đang chọn và trạng thái tin",
+                "agent": "code",
+                "budget": {
+                  "calls": 0,
+                  "time_ms": 9000,
+                  "input_tokens": 0,
+                  "output_tokens": 0
+                },
+                "inputs": [
+                  "prepare.output"
+                ],
+                "status": "done",
+                "done_when": "validate:select",
+                "depends_on": [
+                  "prepare"
+                ],
+                "on_failure": {
+                  "replan": "brief_or_catalogue_changed",
+                  "retries": 0,
+                  "ask_when": "required_input_missing",
+                  "fallback": "stop"
+                },
+                "duration_ms": 0,
+                "tokens_used": 0,
+                "token_budget": 0,
+                "allowed_tools": [
+                  "catalogue.active"
+                ],
+                "output_schema": {
+                  "type": "object",
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "required": [
+                    "selected_id"
+                  ],
+                  "properties": {
+                    "selected_id": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "needs_confirmation": false
+              },
+              {
+                "id": "slots",
+                "goal": "Đối chiếu khung giờ xem còn mở",
+                "agent": "code",
+                "budget": {
+                  "calls": 0,
+                  "time_ms": 9000,
+                  "input_tokens": 0,
+                  "output_tokens": 0
+                },
+                "inputs": [
+                  "prepare.output",
+                  "select.output"
+                ],
+                "status": "done",
+                "done_when": "validate:slots",
+                "depends_on": [
+                  "select"
+                ],
+                "on_failure": {
+                  "replan": "brief_or_catalogue_changed",
+                  "retries": 0,
+                  "ask_when": "required_input_missing",
+                  "fallback": "stop"
+                },
+                "duration_ms": 5,
+                "tokens_used": 0,
+                "token_budget": 0,
+                "allowed_tools": [
+                  "calendar.read"
+                ],
+                "output_schema": {
+                  "type": "object",
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "required": [
+                    "available"
+                  ],
+                  "properties": {
+                    "available": {
+                      "type": "integer",
+                      "maximum": 9007199254740991,
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "needs_confirmation": false
+              },
+              {
+                "id": "compose",
+                "goal": "Tổng hợp kết quả và điểm đáng chú ý",
+                "agent": "code",
+                "budget": {
+                  "calls": 0,
+                  "time_ms": 9000,
+                  "input_tokens": 0,
+                  "output_tokens": 0
+                },
+                "inputs": [
+                  "prepare.output",
+                  "select.output",
+                  "slots.output"
+                ],
+                "status": "done",
+                "done_when": "validate:compose",
+                "depends_on": [
+                  "select",
+                  "slots"
+                ],
+                "on_failure": {
+                  "replan": "brief_or_catalogue_changed",
+                  "retries": 0,
+                  "ask_when": "required_input_missing",
+                  "fallback": "stop"
+                },
+                "duration_ms": 0,
+                "tokens_used": 0,
+                "token_budget": 0,
+                "allowed_tools": [
+                  "compose"
+                ],
+                "output_schema": {
+                  "type": "object",
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "required": [
+                    "text"
+                  ],
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "needs_confirmation": false
+              },
+              {
+                "id": "confirm",
+                "goal": "Chờ xác nhận trước khi đặt lịch hoặc gửi tin",
+                "agent": "code",
+                "budget": {
+                  "calls": 0,
+                  "time_ms": 9000,
+                  "input_tokens": 0,
+                  "output_tokens": 0
+                },
+                "inputs": [
+                  "prepare.output",
+                  "compose.output"
+                ],
+                "status": "done",
+                "done_when": "validate:confirm",
+                "depends_on": [
+                  "compose"
+                ],
+                "on_failure": {
+                  "replan": "brief_or_catalogue_changed",
+                  "retries": 0,
+                  "ask_when": "required_input_missing",
+                  "fallback": "stop"
+                },
+                "duration_ms": 0,
+                "tokens_used": 0,
+                "token_budget": 0,
+                "allowed_tools": [
+                  "wait"
+                ],
+                "output_schema": {
+                  "type": "object",
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "required": [
+                    "waiting"
+                  ],
+                  "properties": {
+                    "waiting": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "needs_confirmation": true
+              }
+            ],
+            "budget": {
+              "calls": 0,
+              "time_ms": 45000,
+              "input_tokens": 0,
+              "output_tokens": 0
+            },
+            "resumes": 204,
+            "version": 205,
+            "parallel": [],
+            "near_limit": "Dừng gọi model, trả dữ liệu đã kiểm tra bằng code",
+            "replan_when": "Brief hoặc bộ tin thay đổi trước khi lưu lượt",
+            "confirmation_results": [
+              {
+                "action": "book",
+                "status": "done",
+                "card_id": "c0d4a700-7763-49b7-8e62-c9b62ec76c1a"
+              }
+            ]
+          },
+          "call_ids": []
         }
       ],
       "subtasks": [
         {
           "id": "probe",
           "status": "done",
-          "tokens_used": 130,
-          "token_budget": 4224,
+          "tokens_used": 44,
+          "token_budget": 4352,
           "turn": 0,
-          "version": 120
+          "version": 203
         },
         {
           "id": "prepare",
@@ -1192,7 +1283,7 @@
           "tokens_used": 0,
           "token_budget": 0,
           "turn": 1,
-          "version": 121
+          "version": 204
         },
         {
           "id": "search",
@@ -1200,7 +1291,7 @@
           "tokens_used": 0,
           "token_budget": 0,
           "turn": 1,
-          "version": 121
+          "version": 204
         },
         {
           "id": "compare",
@@ -1208,7 +1299,7 @@
           "tokens_used": 0,
           "token_budget": 0,
           "turn": 1,
-          "version": 121
+          "version": 204
         },
         {
           "id": "select",
@@ -1216,7 +1307,7 @@
           "tokens_used": 0,
           "token_budget": 0,
           "turn": 1,
-          "version": 121
+          "version": 204
         },
         {
           "id": "slots",
@@ -1224,7 +1315,7 @@
           "tokens_used": 0,
           "token_budget": 0,
           "turn": 1,
-          "version": 121
+          "version": 204
         },
         {
           "id": "draft",
@@ -1232,7 +1323,7 @@
           "tokens_used": 0,
           "token_budget": 0,
           "turn": 1,
-          "version": 121
+          "version": 204
         },
         {
           "id": "clarify",
@@ -1240,15 +1331,15 @@
           "tokens_used": 0,
           "token_budget": 0,
           "turn": 1,
-          "version": 121
+          "version": 204
         },
         {
           "id": "compose",
           "status": "done",
-          "tokens_used": 130,
-          "token_budget": 8448,
+          "tokens_used": 132,
+          "token_budget": 8704,
           "turn": 1,
-          "version": 121
+          "version": 204
         },
         {
           "id": "confirm",
@@ -1256,7 +1347,47 @@
           "tokens_used": 0,
           "token_budget": 0,
           "turn": 1,
-          "version": 121
+          "version": 204
+        },
+        {
+          "id": "prepare",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "turn": 2,
+          "version": 205
+        },
+        {
+          "id": "select",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "turn": 2,
+          "version": 205
+        },
+        {
+          "id": "slots",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "turn": 2,
+          "version": 205
+        },
+        {
+          "id": "compose",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "turn": 2,
+          "version": 205
+        },
+        {
+          "id": "confirm",
+          "status": "done",
+          "tokens_used": 0,
+          "token_budget": 0,
+          "turn": 2,
+          "version": 205
         }
       ],
       "calls": [
@@ -1264,37 +1395,37 @@
           "turn": 0,
           "agent": "assistant",
           "status": "success",
-          "call_id": "94795ae0-c95d-4339-8115-8235ef41cacf",
+          "call_id": "f9c610dc-f915-4950-afca-8f3d11458cfc",
           "purpose": "connection",
           "retry_of": null,
-          "latency_ms": 6,
+          "latency_ms": 7,
           "subtask_id": "probe",
-          "input_tokens": 100,
+          "input_tokens": 34,
           "usage_source": "provider",
-          "output_tokens": 30,
-          "cached_input_tokens": 20
+          "output_tokens": 10,
+          "cached_input_tokens": 0
         },
         {
           "turn": 1,
           "agent": "assistant",
           "status": "success",
-          "call_id": "900c3df3-79ac-42af-9f37-9210985d5cd9",
+          "call_id": "87091143-878f-4507-bf7f-7bb74e5aa294",
           "purpose": "highlight",
           "retry_of": null,
           "latency_ms": 2,
           "subtask_id": "compose",
-          "input_tokens": 100,
+          "input_tokens": 108,
           "usage_source": "provider",
-          "output_tokens": 30,
-          "cached_input_tokens": 20
+          "output_tokens": 24,
+          "cached_input_tokens": 16
         }
       ],
       "totals": {
         "calls": 2,
-        "input_tokens": 200,
-        "output_tokens": 60,
-        "total_tokens": 260,
-        "cached_input_tokens": 40
+        "input_tokens": 142,
+        "output_tokens": 34,
+        "total_tokens": 176,
+        "cached_input_tokens": 16
       }
     }
   ]

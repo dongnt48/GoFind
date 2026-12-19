@@ -33,7 +33,7 @@
         "ask_when": "required_input_missing",
         "fallback": "stop"
       },
-      "duration_ms": 11,
+      "duration_ms": 14,
       "tokens_used": 0,
       "token_budget": 0,
       "allowed_tools": [
@@ -301,7 +301,7 @@
         "ask_when": "required_input_missing",
         "fallback": "stop"
       },
-      "duration_ms": 2,
+      "duration_ms": 3,
       "tokens_used": 0,
       "token_budget": 0,
       "allowed_tools": [
@@ -349,7 +349,7 @@
         "ask_when": "required_input_missing",
         "fallback": "stop"
       },
-      "duration_ms": 1,
+      "duration_ms": 0,
       "tokens_used": 0,
       "token_budget": 0,
       "allowed_tools": [
@@ -424,9 +424,9 @@
       "agent": "assistant",
       "budget": {
         "calls": 2,
-        "time_ms": 16000,
+        "time_ms": 40000,
         "input_tokens": 8192,
-        "output_tokens": 256
+        "output_tokens": 512
       },
       "inputs": [
         "prepare.output",
@@ -453,9 +453,9 @@
         "ask_when": "required_input_missing",
         "fallback": "deterministic"
       },
-      "duration_ms": 10,
-      "tokens_used": 130,
-      "token_budget": 8448,
+      "duration_ms": 18,
+      "tokens_used": 132,
+      "token_budget": 8704,
       "allowed_tools": [
         "compose"
       ],
@@ -524,11 +524,11 @@
   ],
   "budget": {
     "calls": 2,
-    "time_ms": 88000,
+    "time_ms": 112000,
     "input_tokens": 8192,
-    "output_tokens": 256
+    "output_tokens": 512
   },
-  "version": 121,
+  "version": 204,
   "parallel": [
     [
       "compare",
