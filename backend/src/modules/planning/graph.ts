@@ -19,7 +19,7 @@ export type StepId = keyof typeof definitions;
 export function step(id: StepId, depends_on: StepId[], model = false) {
   const [goal, tool, schema] = definitions[id];
   const calls = model ? (id === 'probe' ? 1 : 2) : 0;
-  const budget = { input_tokens: calls * 4096, output_tokens: calls * 128, calls, time_ms: calls ? calls * 8000 : 9000 };
+  const budget = { input_tokens: calls * 4096, output_tokens: calls * 256, calls, time_ms: calls ? calls * 20000 : 9000 };
   return {
     id, goal, agent: model ? 'assistant' : 'code', allowed_tools: [tool], depends_on,
     inputs: id === 'commit_action' ? ['confirmed_card'] : id === 'probe' ? ['model_config'] : id === 'prepare' ? ['brief', 'turn', 'catalogue', 'conversation'] :

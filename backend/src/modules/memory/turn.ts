@@ -102,6 +102,12 @@ export async function prepareTurn(
   if (fuzzyBudget) {
     followUp = question('ambiguous_value', 'Bạn muốn đặt trần ngân sách chính xác bao nhiêu mỗi tháng?');
   }
+  const explicitChange: Record<Field, RegExp> = {
+    budget: /\b(?:doi|thay doi|cap nhat)\s+(?:ngan sach|gia|muc gia)\b/,
+    areas: /\b(?:doi|thay doi|cap nhat)\s+khu vuc\b/,
+    bedrooms: /\b(?:doi|thay doi|cap nhat)\s+(?:so\s+)?phong(?:\s+ngu)?\b/,
+    pet: /\b(?:doi|thay doi|cap nhat)\s+(?:dieu kien\s+)?thu cung\b/,
+  };
   for (const field of ['budget', 'areas', 'bedrooms', 'pet'] as const) {
     if (field === resolving && resolvedReview) continue;
     const parsedValue = values[field].safeParse(parsed.criteria[field]);
@@ -109,7 +115,7 @@ export async function prepareTurn(
     const value = parsedValue.data;
     const previous = criteria[field];
     const approximateField = field === 'budget' && approximate;
-    if (previous.status === 'confirmed' && previous.value !== null && !sameValue(previous.value, value)) {
+    if (previous.status === 'confirmed' && previous.value !== null && !sameValue(previous.value, value) && !explicitChange[field].test(folded)) {
       if (!followUp) {
         reviewField = field;
         candidate = value;
@@ -173,7 +179,7 @@ export async function prepareTurn(
     (parsed.wantsSearch || !!followUp || resolvedReview));
   const previousSearch = brief.last_search_at;
   const newerThan = wantsNew && previousSearch ? new Date(previousSearch) : undefined;
-  if (wantsSearch && followUp?.kind !== 'conflict') {
+  if (wantsSearch) {
     result = await dataset.search(db, searchCriteria, now, newerThan);
     lastResultIds = result.listings.map(({ id }) => id);
     if (criteria.budget.status === 'inferred' && searchCriteria.budget) {

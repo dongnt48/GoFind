@@ -186,8 +186,8 @@ export class ChatService {
             return { listings };
           }
           case 'compare': {
-            comparison = result!.listings.map((row, i) => 'Căn ' + (i + 1) + ' · ' +
-              row.price_vnd.toLocaleString('vi-VN') + ' đ' + (row.distance_km === null ? '' : ' · ' + row.distance_km + ' km')).join('\n');
+            comparison = 'So sánh nhanh:\n' + result!.listings.map((row, i) => '• Căn ' + (i + 1) + ': ' +
+              row.price_vnd.toLocaleString('vi-VN') + ' đ' + (row.distance_km === null ? '' : ' · cách ' + row.distance_km + ' km')).join('\n');
             return { text: comparison };
           }
           case 'select':
@@ -235,12 +235,17 @@ export class ChatService {
               const highlight = await complete(connection, item, turn, candidates, entry.calls, persist, job.active);
               if (highlight && highlight !== true) {
                 const fact = candidates[highlight.index];
-                const facts = { price: fact.price.toLocaleString('vi-VN') + ' đ/tháng', space: fact.space + ' m²', distance: fact.distance + ' km đường thẳng' };
-                answer = { mode: 'model', text: answer.text + '\n\nĐiểm đáng chú ý ở căn ' + (highlight.index + 1) + ' · ' + facts[highlight.reason] };
+                const facts = {
+                  price: `có mức giá tốt (${fact.price.toLocaleString('vi-VN')} đ/tháng)`,
+                  space: `có diện tích rộng rãi (${fact.space} m²)`,
+                  distance: `gần điểm bạn cần đến nhất (${fact.distance} km đường thẳng)`,
+                };
+                answer = { mode: 'model', text: [answer.text, `Điểm đáng chú ý là căn ${highlight.index + 1} ${facts[highlight.reason]}.`].filter(Boolean).join(' ') };
               } else answer.mode = 'fallback';
             }
-            answer.text = [answer.text, ...state.notes, comparison, draft, ...state.assumptions, state.question?.text]
-              .filter(Boolean).join('\n\n');
+            const summaryBlock = [answer.text, state.notes.join(' ')].filter(Boolean).join('\n');
+            const detailBlock = [comparison, draft].filter(Boolean).join('\n\n');
+            answer.text = [summaryBlock, detailBlock].filter(Boolean).join('\n\n');
             return { text: answer.text };
           }
         }
@@ -248,7 +253,12 @@ export class ChatService {
       const proposals: Proposal[] = [];
       if (selected && state.bookingSlotId) proposals.push({ action: 'book', listing_id: selected.id, slot_id: state.bookingSlotId });
       if (selected && draft) proposals.push({ action: 'send', listing_id: selected.id, message_body: redact(draft.replace(/^Tin nhắn nháp: /, '')) });
-      const answerText = answer.text + (proposals.length ? '\n\nKiểm tra thẻ bên dưới và xác nhận riêng từng hành động.' : '');
+      const cardNotice = proposals.length > 1
+        ? 'Bạn kiểm tra hai thẻ bên dưới và xác nhận riêng từng hành động nhé.'
+        : proposals.length === 1
+          ? 'Bạn kiểm tra thẻ xác nhận bên dưới trước khi thực hiện nhé.'
+          : '';
+      const answerText = [answer.text, cardNotice, state.question?.text].filter(Boolean).join('\n\n');
       const chatDetails = { question: state.question, selected_listing: state.selected, assumptions: state.assumptions,
         choice_turn: turn, planVersion: entry.plan.version };
       const messages = [

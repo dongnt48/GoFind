@@ -8,7 +8,14 @@ import { callSchema, complete, type Call, type Connection } from './provider';
 import { execute, plan, step } from './graph';
 
 const label = z.string().trim().min(1).max(120).regex(/^[\w.\-/:]+$/).refine(value => redact(value) === value);
-const settings = z.strictObject({ task_id: label, base_url: z.string().max(500), model: label, key: z.string().regex(/^[!-~]{1,2000}$/) });
+const modelLabel = z.string().trim().min(1).max(120).regex(/^[\w.\-/:@+ ]+$/).refine(value => redact(value) === value);
+const keySchema = z.string().regex(/^[!-~]{1,2000}$/);
+const settings = z.strictObject({
+  task_id: label,
+  base_url: z.string().max(500),
+  model: modelLabel,
+  key: z.union([keySchema, z.literal('')]).optional(),
+});
 type Session = { run_id: string; task_id: string; connection?: Connection };
 type Entry = {
   run_id: string; model: string; provider_host: string; task_id: string; turn: number;
@@ -69,15 +76,27 @@ export class Evaluation {
   configure(browser: string, body: unknown) {
     const parsed = settings.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Kiểm tra URL, tên model, mã nhiệm vụ và khóa.');
-    const { task_id, model, key, base_url } = parsed.data;
+    const { task_id, model, base_url } = parsed.data;
     const url = URL.parse(base_url);
     if (!url || (url.protocol !== 'https:' && !(url.protocol === 'http:' &&
         ['localhost', '127.0.0.1', 'host.docker.internal', '[::1]'].includes(url.hostname))) ||
-        url.username || url.password || url.search || url.hash || redact(url.href) !== url.href ||
-        [model, task_id, url.href].some(value => value.includes(key)))
+        url.username || url.password || url.search || url.hash || redact(url.href) !== url.href)
       throw new BadRequestException('Dùng HTTPS hoặc HTTP cục bộ, bỏ thông tin đăng nhập và tham số URL.');
+    const normalizedBaseUrl = url.href.replace(/\/+$/, '').replace(/\/chat\/completions$/i, '');
+    const existing = this.session(browser).connection;
+    let key = parsed.data.key ?? '';
+    if (!key) {
+      if (!existing) throw new BadRequestException('Hãy nhập API Key cho lần kết nối đầu tiên.');
+      if (existing.base_url !== normalizedBaseUrl) {
+        throw new BadRequestException('Đổi Base URL cần nhập lại API Key để không gửi khóa cũ sang đích khác.');
+      }
+      key = existing.key;
+    }
+    if ([model, task_id, url.href].some(value => value.includes(key))) {
+      throw new BadRequestException('Kiểm tra URL, tên model, mã nhiệm vụ và khóa.');
+    }
     this.sessions.set(browser, { task_id, run_id: randomUUID(), connection: {
-      key, model, base_url: url.href.replace(/\/+$/, ''),
+      key, model, base_url: normalizedBaseUrl,
     } });
     return this.publicSettings(browser);
   }
@@ -94,6 +113,10 @@ export class Evaluation {
   clear(browser: string) {
     this.sessions.set(browser, { task_id: this.session(browser).task_id, run_id: randomUUID() });
     return this.publicSettings(browser);
+  }
+
+  resetAll() {
+    this.sessions.clear();
   }
 
   async logs(browser: string) {

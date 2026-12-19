@@ -40,16 +40,23 @@ function compose({ requestedIntent, search }: typeof State.State) {
     criteria.pet && pets[criteria.pet],
   ].filter(Boolean).join(', ');
   const category = requestedIntent === intent.newListings ? 'căn mới' : 'căn';
-  const lines = [`Bạn đang tìm ${details}.`, total
-    ? `Có ${total} ${category} phù hợp. Mình đã chọn ${returned} căn theo giá cập nhật, ${criteria.viewing_date ? 'lịch trống, ' : ''}${criteria.destination?.name ? 'khoảng cách, ' : ''}giá thuê và diện tích.`
+  const formatDay = (iso: string) => iso.split('-').reverse().join('/');
+  const notes: string[] = [];
+  if (criteria.destination) {
+    notes.push(
+      criteria.destination.name
+        ? `khoảng cách tới ${criteria.destination.name} là ước tính đường thẳng từ tọa độ`
+        : `Chưa có dữ liệu tọa độ cho ${criteria.destination.requested}`,
+    );
+  }
+  if (criteria.viewing_date) notes.push(`ngày xem dự kiến ${formatDay(criteria.viewing_date)}`);
+  const suffix = notes.length ? ` (${notes.join('; ')})` : '';
+  const lead = total
+    ? `Theo nhu cầu tìm ${details}, hiện có ${total} ${category} phù hợp — mình đã chọn ra ${returned} căn tốt nhất${suffix}.`
     : requestedIntent === intent.newListings
-      ? 'Chưa có căn mới phù hợp kể từ lần tìm trước.'
-      : 'Chưa tìm thấy căn phù hợp với các tiêu chí hiện tại trong bộ dữ liệu.'];
-  if (criteria.destination) lines.push(criteria.destination.name
-    ? `Khoảng cách tới ${criteria.destination.name} là ước tính đường thẳng từ tọa độ.`
-    : `Chưa có dữ liệu tọa độ cho ${criteria.destination.requested}.`);
-  if (criteria.viewing_date) lines.push(`Ngày xem nhà được hiểu là ${criteria.viewing_date} theo giờ Việt Nam.`);
-  return { answer: lines.join('\n\n') };
+      ? `Với nhu cầu tìm ${details}: Chưa có căn mới phù hợp kể từ lần tìm trước${suffix}.`
+      : `Với nhu cầu tìm ${details}: Chưa tìm thấy căn phù hợp trong bộ dữ liệu${suffix}.`;
+  return { answer: lead };
 }
 
 const graph = new StateGraph(State)

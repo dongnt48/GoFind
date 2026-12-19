@@ -76,8 +76,8 @@ function rooms(text: string) {
 function petPreference(text: string): Pet | null | undefined {
   const value = foldVietnamese(text);
   if (/\b(?:khong (?:co|nuoi)|khong can nuoi)\s+(?:thu cung|cho|meo)\b/.test(value)) return null;
-  const cat = /\b(?:nuoi|co|cho nuoi)\s+meo\b|\bmeo\s+(?:duoc|ok)\b/.test(value);
-  const dog = /\b(?:nuoi|co|cho nuoi)\s+cho\b|\bcho\s+(?:duoc|ok)\b/.test(value);
+  const cat = /\b(?:nuoi|co|cho nuoi)\s+(?:\d+\s+|mot\s+|hai\s+)?(?:be\s+|con\s+|chu\s+)?meo\b|\bmeo\s+(?:duoc|ok)\b/.test(value);
+  const dog = /\b(?:nuoi|co|cho nuoi)\s+(?:\d+\s+|mot\s+|hai\s+)?(?:be\s+|con\s+|chu\s+)?cho\b|\bcho\s+(?:duoc|ok)\b/.test(value);
   if (/\b(?:cho va meo|meo va cho|cho,\s*meo|meo,\s*cho)\b/.test(value) || (cat && dog)) return 'both';
   if (cat) return 'cat';
   if (dog) return 'dog';

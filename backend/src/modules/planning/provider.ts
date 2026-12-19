@@ -13,19 +13,28 @@ export const callSchema = z.object({
 export type Call = z.infer<typeof callSchema>;
 const usage = z.object({
   prompt_tokens: tokens, completion_tokens: tokens,
-  prompt_tokens_details: z.object({ cached_tokens: tokens.optional() }).nullish(),
+  prompt_cache_hit_tokens: tokens.nullish(),
+  prompt_tokens_details: z.object({ cached_tokens: tokens.nullish() }).nullish(),
 });
 const pick = z.strictObject({ index: z.int().nonnegative(), reason: z.enum(['price', 'distance', 'space']) });
 export type PickResult = z.infer<typeof pick>;
 type Candidate = { price: number; distance: number | null; space: number };
 const estimate = (text: string) => Math.ceil(Buffer.byteLength(text) / 3);
+function parseJsonPayload(raw: unknown) {
+  if (typeof raw !== 'string') throw new Error();
+  const stripped = raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '').trim();
+  return JSON.parse(stripped);
+}
 
 export async function complete(connection: Connection, item: ReturnType<typeof step>, turn: number,
   candidates: Candidate[], calls: Call[], save: () => Promise<void>, active: () => boolean) {
   const probe = item.id === 'probe';
+  const useMaxCompletion = /^(?:o[134]\b|o[134]-|gpt-5)/i.test(connection.model);
+  const tokenLimit = useMaxCompletion ? 256 : 128;
   const schema = z.toJSONSchema(pick);
   const body = JSON.stringify({
-    model: connection.model, stream: false, max_tokens: 128,
+    model: connection.model, stream: false,
+    ...(useMaxCompletion ? { max_completion_tokens: tokenLimit } : { max_tokens: tokenLimit }),
     messages: [{ role: 'user', content: probe ? 'Return JSON {"ok":true}.' :
       'Choose one rental highlight. Use zero-based index and its best measurable attribute. ' + JSON.stringify(candidates) }],
     ...(probe ? { response_format: { type: 'json_object' } } : {
@@ -39,7 +48,7 @@ export async function complete(connection: Connection, item: ReturnType<typeof s
   for (let attempt = 0; attempt < item.budget.calls; attempt++) {
     const remaining = item.budget.time_ms - (Date.now() - start) - 200;
     if (remaining < 200 || !active() || calls.reduce((sum, c) => sum + c.input_tokens, 0) + Buffer.byteLength(body) > item.budget.input_tokens ||
-        calls.reduce((sum, c) => sum + c.output_tokens, 0) + 128 > item.budget.output_tokens) break;
+        calls.reduce((sum, c) => sum + c.output_tokens, 0) + tokenLimit > item.budget.output_tokens) break;
     const record: Call = {
       call_id: randomUUID(), turn, agent: item.agent, subtask_id: item.id, purpose: probe ? 'connection' : 'highlight',
       retry_of: retry, input_tokens: estimate(body), cached_input_tokens: 0, output_tokens: 0,
@@ -52,7 +61,7 @@ export async function complete(connection: Connection, item: ReturnType<typeof s
     let retryable = true;
     try {
       const response = await fetch(connection.base_url + '/chat/completions', {
-        method: 'POST', body, redirect: 'manual', signal: AbortSignal.timeout(Math.min(7500, remaining)),
+        method: 'POST', body, redirect: 'manual', signal: AbortSignal.timeout(Math.min(18000, remaining)),
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + connection.key },
       });
       retryable = response.ok || response.status === 429 || response.status >= 500;
@@ -61,19 +70,22 @@ export async function complete(connection: Connection, item: ReturnType<typeof s
       const message = data?.choices?.[0]?.message;
       if (stats.success) {
         record.input_tokens = stats.data.prompt_tokens;
-        record.cached_input_tokens = stats.data.prompt_tokens_details?.cached_tokens ?? 0;
+        record.cached_input_tokens = Math.min(
+          stats.data.prompt_tokens,
+          stats.data.prompt_tokens_details?.cached_tokens ?? stats.data.prompt_cache_hit_tokens ?? 0,
+        );
         record.output_tokens = stats.data.completion_tokens;
         record.usage_source = 'provider';
       } else record.output_tokens = message ? estimate(JSON.stringify(message)) : 0;
       if (!response.ok || !active()) throw new Error();
       if (probe) {
-        z.strictObject({ ok: z.literal(true) }).parse(JSON.parse(message.content));
+        z.strictObject({ ok: z.literal(true) }).parse(parseJsonPayload(message?.content));
         record.status = 'success';
         return true;
       }
-      const tool = message.tool_calls?.[0]?.function;
-      if (message.tool_calls?.length !== 1 || tool?.name !== 'highlight') throw new Error();
-      const result = pick.parse(JSON.parse(tool.arguments));
+      const tool = message?.tool_calls?.[0]?.function;
+      if (message?.tool_calls?.length !== 1 || tool?.name !== 'highlight') throw new Error();
+      const result = pick.parse(parseJsonPayload(tool.arguments));
       if (candidates[result.index]?.[result.reason] == null) throw new Error();
       record.status = 'success';
       return result;
