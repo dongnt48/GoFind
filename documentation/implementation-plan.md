@@ -2,7 +2,7 @@
 
 Mỗi phase kết thúc bằng một kịch bản chạy thử. [Bảng đối chiếu 88 việc nhỏ](implementation-tracker.md) liên kết từng việc với yêu cầu trong đề. Cập nhật trạng thái và bằng chứng trong [bảng Excel](implementation-tracker.xlsx). Một nhóm DEV dưới đây hoàn thành khi đã chốt các việc nhỏ cùng mã. Mã DEV dùng để quản lý công việc phát triển, tách riêng với mã đánh giá T1, T2 của giám khảo.
 
-**Đã nghiệm thu Phase 1.** Bốn container chạy được với volume mới. Chat mô phỏng lưu lịch sử và phân tách người dùng theo trình duyệt. Nhóm DEV-04 đã chốt cả bốn task import và dữ liệu mẫu. Tiếp theo là DEV-05.01 chuyển vai và danh tính.
+**Đã nghiệm thu Phase 1 và Phase 2 (28/88 việc).** Docker Compose chạy trên volume mới và volume cũ. Chat mô phỏng lưu lịch sử và thẻ kết quả; nhập dataset, quyền xem số điện thoại, đồng hồ Việt Nam, tìm và xếp hạng đều đã kiểm tra. Tiếp theo là DEV-08 · Quản lý Search Brief.
 
 | Phase | Thời gian tính từ lúc bắt đầu | Ngân sách | Kết quả cần trình diễn |
 |---|---|---:|---|
@@ -30,9 +30,9 @@ Mỗi phase kết thúc bằng một kịch bản chạy thử. [Bảng đối c
 | Việc | Phụ thuộc | Phạm vi | Tiêu chí hoàn thành |
 |---|---|---|---|
 | [x] DEV-04 · Import và dữ liệu mẫu | DEV-03 | Backend, data, Frontend | Nạp thêm và xóa rồi nạp lại đúng schema places/listings. Có ít nhất 20 tin đăng mẫu, gồm tin trùng, tin giá cũ, tin có số điện thoại trong mô tả và ít nhất 3 tin chèn chỉ dẫn. Chỉ dùng tên và số điện thoại giả. File sai không phá dữ liệu hiện có. |
-| [ ] DEV-05 · Đổi vai và che số | DEV-04 | Backend, Frontend | Chọn guest, renter và owner cụ thể. Test API với owner đúng và sai tin, số viết liền, có dấu chấm, dấu cách, +84. Dữ liệu cấp cho AI luôn được lọc. |
-| [ ] DEV-06 · Chuẩn hóa và đồng hồ | DEV-03 | Backend, Frontend | Test tự động tiền và ngày tiếng Việt gồm “10 củ”, “1 tỏi 2”, “thứ 7 tuần sau”. Đổi giờ Việt Nam trên UI làm thay đổi ngày tra cứu và kết quả kiểm tra giá cũ. |
-| [ ] DEV-07 · Tìm, xếp hạng và hiển thị thẻ | DEV-04, DEV-05, DEV-06 | Backend, Frontend | Lọc tiêu chí bắt buộc, nhóm tin trùng, cảnh báo giá trên 30 ngày, so sánh top K. Tính khoảng cách ước tính theo places. Thiếu địa điểm thì báo rõ. Kiểm tra cả khi có ít hơn K kết quả. |
+| [x] DEV-05 · Đổi vai và che số | DEV-04 | Backend, Frontend | Chọn guest, renter và owner cụ thể. Test API với owner đúng và sai tin, số viết liền, có dấu chấm, dấu cách, +84. Dữ liệu cấp cho AI luôn được lọc. |
+| [x] DEV-06 · Chuẩn hóa và đồng hồ | DEV-03 | Backend, Frontend | Test tự động tiền và ngày tiếng Việt gồm “10 củ”, “1 tỏi 2”, “thứ 7 tuần sau”. Đổi giờ Việt Nam trên UI làm thay đổi ngày tra cứu và kết quả kiểm tra giá cũ. |
+| [x] DEV-07 · Tìm, xếp hạng và hiển thị thẻ | DEV-04, DEV-05, DEV-06 | Backend, Frontend | Lọc tiêu chí bắt buộc, nhóm tin trùng, cảnh báo giá trên 30 ngày, so sánh top K. Tính khoảng cách ước tính theo places. Thiếu địa điểm thì báo rõ. Kiểm tra cả khi có ít hơn K kết quả. |
 
 **Demo** — Thay file dữ liệu, tìm theo ngân sách và thú cưng, đổi owner rồi kiểm tra cả phản hồi API. Tin có chỉ dẫn lạ không thay đổi hành vi ứng dụng.
 

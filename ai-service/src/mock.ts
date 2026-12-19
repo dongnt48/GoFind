@@ -1,54 +1,71 @@
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
+import { z } from 'zod';
 
-// Local intake only. No provider, external tools, inventory or transaction calls.
+export const searchContextSchema = z.strictObject({
+  criteria: z.strictObject({
+    areas: z.array(z.string()),
+    budget: z.strictObject({ value: z.number().int().positive(), inclusive: z.boolean() }).nullable(),
+    bedrooms: z.number().int().nonnegative().nullable(),
+    pet: z.enum(['cat', 'dog', 'both', 'any']).nullable(),
+    destination: z.strictObject({ requested: z.string(), name: z.string().nullable() }).nullable(),
+    viewing_date: z.iso.date().nullable(),
+    limit: z.number().int().min(1).max(10),
+  }),
+  total: z.number().int().nonnegative(),
+  returned: z.number().int().nonnegative(),
+});
+type SearchContext = z.infer<typeof searchContextSchema>;
+
 const State = Annotation.Root({
-  messages: Annotation<string[]>(),
-  criteria: Annotation<string[]>(),
+  text: Annotation<string>(),
+  search: Annotation<SearchContext | null>(),
   question: Annotation<string>(),
   answer: Annotation<string>(),
 });
 
-const districts =
-  /bình thạnh|phú nhuận|thủ đức|quận\s*\d{1,2}|gò vấp|bình tân|tân phú|tân bình|bình chánh|nhà bè|hóc môn|hà nội|đà nẵng|cầu giấy|tây hồ/iu;
-const rent = /(?:dưới|tối đa|khoảng|tầm|không quá)?\s*\d{1,3}(?:[.,]\d+)?\s*(?:triệu|tr|củ)/iu;
-const rooms = /\d+\s*(?:phòng ngủ|pn)|studio/iu;
-
-function intake({ messages }: typeof State.State) {
-  const latest = (rule: RegExp) => messages.map((s) => s.match(rule)?.[0]?.trim()).find(Boolean);
-  const area = latest(districts);
-  const budget = latest(rent);
-  const layout = latest(rooms);
-  const pet = latest(/(?:nuôi|có)\s+(?:chó|mèo)/iu);
-  const question = !area
+function intake({ search }: typeof State.State) {
+  const criteria = search?.criteria;
+  const question = !criteria?.areas.length
     ? 'Bạn muốn thuê ở quận hoặc khu vực nào?'
-    : !budget
+    : !criteria.budget
       ? 'Bạn dự định chi tối đa bao nhiêu tiền thuê mỗi tháng?'
-      : !layout
+      : criteria.bedrooms === null
         ? 'Bạn cần căn hộ có mấy phòng ngủ?'
         : '';
-  const criteria = [
-    layout?.toLowerCase() ?? 'nhà',
-    area && 'ở ' + area,
-    budget?.toLowerCase(),
-    pet && 'cho ' + pet.toLowerCase().replace(/^có /, 'nuôi '),
-  ].filter((v): v is string => !!v);
-  return { criteria: criteria.length === 1 && !layout ? [] : criteria, question };
+  return { question };
 }
 
-function compose({ messages, criteria, question }: typeof State.State) {
-  if (/đặt lịch|gửi tin|liên hệ chủ/iu.test(messages[0])) {
-    return {
-      answer: 'Chế độ mô phỏng chưa hỗ trợ đặt lịch hoặc gửi tin. Mình chưa liên hệ với chủ nhà.',
-    };
+function formatMoney(value: number) {
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toLocaleString('vi-VN')} tỷ`;
+  if (value >= 1_000_000) return `${(value / 1_000_000).toLocaleString('vi-VN')} triệu`;
+  return value.toLocaleString('vi-VN') + ' đ';
+}
+
+function compose({ text, search, question }: typeof State.State) {
+  const commitment = /đặt lịch|gửi tin|liên hệ chủ/iu.test(text);
+  if (!search) {
+    return { answer: commitment
+      ? 'Chế độ mô phỏng chưa hỗ trợ đặt lịch hoặc gửi tin. Mình chưa liên hệ với chủ nhà.'
+      : 'Chào bạn! Mình có thể giúp bạn tìm nhà. ' + question };
   }
-  if (!criteria.length) {
-    return { answer: 'Chào bạn! Mình có thể giúp bạn phác thảo nhu cầu thuê nhà. ' + question };
-  }
-  const [layout, ...details] = criteria;
-  const summary = 'Bạn đang tìm ' + layout + (details.length ? ' ' + details.join(', ') : '') + '.';
-  return {
-    answer: summary + '\n\n' + (question || 'Đây là bản mô phỏng. Mình chưa tra cứu tin đăng thực tế.'),
-  };
+  const { criteria, total, returned } = search;
+  const pets = { cat: 'nuôi mèo', dog: 'nuôi chó', both: 'nuôi chó và mèo', any: 'nuôi thú cưng' };
+  const details = [
+    criteria.bedrooms === null ? 'nhà' : criteria.bedrooms === 0 ? 'studio' : `${criteria.bedrooms} phòng ngủ`,
+    criteria.areas.length && 'ở ' + criteria.areas.join(' hoặc '),
+    criteria.budget && `${criteria.budget.inclusive ? 'tối đa' : 'dưới'} ${formatMoney(criteria.budget.value)}`,
+    criteria.pet && pets[criteria.pet],
+  ].filter(Boolean).join(', ');
+  const lines = [`Bạn đang tìm ${details}.`, total
+    ? `Có ${total} căn phù hợp. Mình đã chọn ${returned} căn theo giá cập nhật, ${criteria.viewing_date ? 'lịch trống, ' : ''}${criteria.destination?.name ? 'khoảng cách, ' : ''}giá thuê và diện tích.`
+    : 'Chưa tìm thấy căn phù hợp với các tiêu chí hiện tại trong bộ dữ liệu.'];
+  if (criteria.destination) lines.push(criteria.destination.name
+    ? `Khoảng cách tới ${criteria.destination.name} là ước tính đường thẳng từ tọa độ.`
+    : `Chưa có dữ liệu tọa độ cho ${criteria.destination.requested}.`);
+  if (criteria.viewing_date) lines.push(`Ngày xem nhà được hiểu là ${criteria.viewing_date} theo giờ Việt Nam.`);
+  if (commitment) lines.push('Mình chưa thực hiện đặt lịch hoặc gửi tin.');
+  if (question) lines.push(question);
+  return { answer: lines.join('\n\n') };
 }
 
 const graph = new StateGraph(State)
@@ -59,6 +76,6 @@ const graph = new StateGraph(State)
   .addEdge('compose', END)
   .compile();
 
-export async function respond(text: string, context: string[]) {
-  return (await graph.invoke({ messages: [text, ...context] })).answer;
+export async function respond(text: string, search: SearchContext | null) {
+  return (await graph.invoke({ text, search })).answer;
 }

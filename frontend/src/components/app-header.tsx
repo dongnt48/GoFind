@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
-import { Database, MessageCircle } from 'lucide-react';
+import { Clock3, Database, MessageCircle } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
+import { IdentitySelect } from './identity-select';
 
-export function AppHeader({ chatPath = '/', children }: { chatPath?: string; children?: ReactNode }) {
+export function AppHeader({ chatPath = '/' }: { chatPath?: string }) {
   return (
     <header className="app-header">
       <Link className="brand flex items-center" to={chatPath} aria-label="GoFind AI">
@@ -14,12 +14,16 @@ export function AppHeader({ chatPath = '/', children }: { chatPath?: string; chi
           <MessageCircle size={18} />
           <span>Trợ lý AI</span>
         </NavLink>
-        <NavLink to="/evaluation/data">
+        <NavLink to="/listings">
           <Database size={18} />
-          <span>Dữ liệu</span>
+          <span>Data</span>
+        </NavLink>
+        <NavLink to="/evaluation/clock" end>
+          <Clock3 size={18} />
+          <span>Cấu hình thời gian</span>
         </NavLink>
       </nav>
-      <div className="header-actions flex items-center">{children}</div>
+      <IdentitySelect />
     </header>
   );
 }

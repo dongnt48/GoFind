@@ -1,7 +1,7 @@
 import { useSearchParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useIsMutating, useQuery } from '@tanstack/react-query';
 import { Plus, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
-import { listDatasetRecords, type RecordKind } from '../../api';
+import { currentIdentity, listDatasetRecords, type RecordKind, type ListingScope } from '../../api';
 import { recordPath } from './dataset-layout';
 
 export const petLabels: Record<string, string> = {
@@ -15,13 +15,19 @@ export const statusLabel = (status: string) =>
   status === 'active' ? 'Đang đăng' : status === 'inactive' ? 'Ngừng đăng' : status;
 export const money = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + ' đ';
 
-export function DatasetRecordsPage({ kind }: { kind: RecordKind }) {
+export function DatasetRecordsPage({ kind, scope = 'evaluation' }: { kind: RecordKind; scope?: ListingScope }) {
+  const { data: viewer } = useQuery({ queryKey: ['evaluation-identity'], queryFn: currentIdentity, refetchOnMount: false });
+  const switching = useIsMutating({ mutationKey: ['evaluation-identity'] }) > 0;
+  const evaluation = scope === 'evaluation';
+  const canCreate = evaluation || kind === 'places' || viewer?.role === 'owner';
   const [params, setParams] = useSearchParams();
   const rawPage = Number(params.get('page') ?? 1);
   const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const query = useQuery({
-    queryKey: ['dataset-records', kind, page],
-    queryFn: () => listDatasetRecords(kind, page),
+    queryKey: ['dataset-records', kind, page, scope, viewer?.role, viewer?.owner_id],
+    queryFn: () => listDatasetRecords(kind, page, scope),
+    enabled: !!viewer && !switching,
+    gcTime: 0,
   });
   const listings = kind === 'listings';
   const heading = listings ? 'Danh sách tin đăng' : 'Danh sách địa điểm';
@@ -35,20 +41,20 @@ export function DatasetRecordsPage({ kind }: { kind: RecordKind }) {
       <div className="dataset-section-heading">
         <div>
           <h2>{heading}</h2>
-          <p>{query.isSuccess ? total + ' bản ghi trong hệ thống' : 'Dữ liệu trong PostgreSQL'}</p>
+          <p>{query.isSuccess && !switching ? total + ' bản ghi' : 'Đang tải dữ liệu'}</p>
         </div>
-        <Link className="record-primary" to={recordPath(kind) + '/create'}>
+        {canCreate && !switching && <Link className="record-primary" to={recordPath(kind, undefined, scope) + '/create'}>
           <Plus size={17} /> {listings ? 'Tạo tin đăng' : 'Tạo địa điểm'}
-        </Link>
+        </Link>}
       </div>
       <section className="records-card" aria-label={heading}>
-        {query.isLoading && <p className="records-empty">Đang tải dữ liệu…</p>}
+        {(query.isLoading || switching) && <p className="records-empty">Đang tải dữ liệu…</p>}
         {query.isError && (
           <p className="records-empty" role="alert">
             {query.error.message} <button onClick={() => query.refetch()}>Thử lại</button>
           </p>
         )}
-        {query.isSuccess && (
+        {query.isSuccess && !switching && (
           <>
             <div className="records-table-scroll">
               <table className="records-table">
@@ -74,7 +80,7 @@ export function DatasetRecordsPage({ kind }: { kind: RecordKind }) {
                   {query.data.items.map((row) => (
                     <tr key={row.id}>
                       <td>
-                        <Link className="record-title" to={recordPath(kind, row.id)}>
+                        <Link className="record-title" to={recordPath(kind, row.id, scope)}>
                           {'title' in row ? row.title : row.name}
                         </Link>
                         <small>{row.id}</small>
@@ -106,7 +112,7 @@ export function DatasetRecordsPage({ kind }: { kind: RecordKind }) {
                         <Link
                           className="record-detail-link"
                           aria-label={'Chi tiết ' + row.id}
-                          to={recordPath(kind, row.id)}
+                          to={recordPath(kind, row.id, scope)}
                         >
                           <ArrowUpRight size={17} />
                         </Link>
@@ -118,7 +124,7 @@ export function DatasetRecordsPage({ kind }: { kind: RecordKind }) {
                       <td colSpan={listings ? 7 : 5} className="records-empty">
                         {total
                           ? 'Trang này không có bản ghi.'
-                          : 'Chưa có dữ liệu. Hãy tạo bản ghi hoặc dùng Import.'}
+                          : evaluation ? 'Chưa có dữ liệu. Hãy tạo bản ghi hoặc dùng Import.' : 'Chưa có tin đăng.'}
                       </td>
                     </tr>
                   )}

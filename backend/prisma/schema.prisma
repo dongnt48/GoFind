@@ -35,6 +35,7 @@ model Message {
   turn           Int
   sender         String
   text           String       @map("redacted_text")
+  searchResult   Json?        @map("search_result")
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
 
   @@unique([conversationId, turn, sender])

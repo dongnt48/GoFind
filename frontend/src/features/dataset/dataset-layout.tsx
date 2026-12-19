@@ -1,31 +1,39 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Database, House, MapPin, Upload } from 'lucide-react';
-import { AppHeader } from '../../components/app-header';
+import { useQuery } from '@tanstack/react-query';
+import { currentIdentity, type ListingScope } from '../../api';
 import './dataset.css';
 
-export const datasetBase = '/evaluation/data';
-export const recordPath = (kind: 'listings' | 'places', id?: string) =>
-  datasetBase + '/' + kind + (id === undefined ? '' : '/record/' + encodeURIComponent(id));
+const datasetBase = '/evaluation/data';
+export const recordPath = (kind: 'listings' | 'places', id?: string, scope: ListingScope = 'evaluation') =>
+  (scope === 'catalogue' ? (kind === 'listings' ? '/listings' : '/listings/places') : datasetBase + '/' + kind) + (id === undefined ? '' : '/record/' + encodeURIComponent(id));
 
-export function DatasetLayout({ chatPath }: { chatPath: string }) {
+export function DatasetLayout({ scope = 'evaluation' }: { scope?: ListingScope }) {
+  const { data: viewer } = useQuery({ queryKey: ['evaluation-identity'], queryFn: currentIdentity, refetchOnMount: false });
+  const evaluation = scope === 'evaluation';
+  const location = useLocation();
+  const listingsPath = recordPath('listings', undefined, scope);
+  const placesPath = recordPath('places', undefined, scope);
+  const importPath = (evaluation ? datasetBase : '/listings') + '/import';
+  const placesActive = location.pathname === placesPath || location.pathname.startsWith(placesPath + '/');
+  const importActive = location.pathname === importPath;
+  const listingsActive = !placesActive && !importActive;
+  const heading = evaluation ? 'Quản lý dữ liệu' : placesActive ? 'Địa điểm' : viewer?.role === 'owner' ? 'Tin đăng của tôi' : 'Tin đăng công khai';
   return (
     <div className="shell data-shell">
-      <AppHeader chatPath={chatPath} />
       <main className="dataset-page">
-        <div className="dataset-heading">
-          <div className="dataset-context">
-            <Database size={15} /> Công cụ giám khảo
-          </div>
-          <h1>Quản lý dữ liệu</h1>
-        </div>
+        {!importActive && <div className="dataset-heading">
+          {(evaluation || placesActive) && <div className="dataset-context"><Database size={15} /> Công cụ giám khảo</div>}
+          <h1>{heading}</h1>
+        </div>}
         <nav className="dataset-tabs" aria-label="Quản lý bản ghi">
-          <NavLink to={recordPath('listings')}>
+          <Link to={listingsPath} aria-current={listingsActive ? 'page' : undefined}>
             <House size={17} /> Tin đăng
-          </NavLink>
-          <NavLink to={recordPath('places')}>
+          </Link>
+          <NavLink to={placesPath}>
             <MapPin size={17} /> Địa điểm
           </NavLink>
-          <NavLink to={datasetBase + '/import'}>
+          <NavLink to={importPath}>
             <Upload size={17} /> Import
           </NavLink>
         </nav>

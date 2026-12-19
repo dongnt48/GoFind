@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, X, LoaderCircle } from 'lucide-react';
-import { createDatasetRecord, type RecordKind } from '../../api';
+import { createDatasetRecord, evaluationOwners, type RecordKind, type ListingScope, type OwnerOption } from '../../api';
 import { recordPath } from './dataset-layout';
 
 function FormField({
@@ -28,14 +28,16 @@ function withOffset(value: string) {
   return value + (value.length === 16 ? ':00+07:00' : '+07:00');
 }
 
-export function DatasetCreatePage({ kind }: { kind: RecordKind }) {
+export function DatasetCreatePage({ kind, scope = 'evaluation', owner }: { kind: RecordKind; scope?: ListingScope; owner?: OwnerOption }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [issues, setIssues] = useState<{ path: string; message: string }[]>([]);
   const [slots, setSlots] = useState<string[]>([]);
   const [id] = useState(() => (kind === 'listings' ? 'L-' : 'P-') + crypto.randomUUID().slice(0, 8));
-  const [ownerId] = useState(() => 'U-' + crypto.randomUUID().slice(0, 8));
+  const owners = useQuery({ queryKey: ['evaluation-owners'], queryFn: evaluationOwners, enabled: kind === 'listings' });
+  const ownerId = owner?.id ?? owners.data?.[0]?.id ?? '';
+  const ownerName = owner?.name || owners.data?.find(({ id }) => id === ownerId)?.name || '';
   const isListing = kind === 'listings';
   const now = vietnamTime();
 
@@ -80,15 +82,14 @@ export function DatasetCreatePage({ kind }: { kind: RecordKind }) {
     setPending(true);
     setIssues([]);
     try {
-      const result = await createDatasetRecord(kind, record);
+      const result = await createDatasetRecord(kind, record, scope);
       if (!result.valid) {
         setIssues(result.errors);
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ['dataset-records'] });
-      queryClient.setQueryData(['dataset-summary'], result.totals);
       await queryClient.invalidateQueries({ queryKey: ['dataset-record', kind, record.id] });
-      navigate(recordPath(kind, record.id));
+      navigate(recordPath(kind, record.id, scope));
     } catch (error) {
       setIssues([
         { path: '', message: error instanceof Error ? error.message : 'Không thể tạo bản ghi.' },
@@ -99,7 +100,7 @@ export function DatasetCreatePage({ kind }: { kind: RecordKind }) {
   }
   return (
     <>
-      <Link className="record-back" to={recordPath(kind)}>
+      <Link className="record-back" to={recordPath(kind, undefined, scope)}>
         <ArrowLeft size={18} /> Quay lại danh sách
       </Link>
       <div className="dataset-section-heading">
@@ -196,10 +197,10 @@ export function DatasetCreatePage({ kind }: { kind: RecordKind }) {
               <h2>Thông tin liên hệ</h2>
               <div className="record-form-grid">
                 <FormField label="Mã chủ nhà">
-                  <input name="owner_id" required defaultValue={ownerId} />
+                  <input name="owner_id" readOnly value={ownerId} required />
                 </FormField>
                 <FormField label="Tên chủ nhà">
-                  <input name="contact_name" required placeholder="Tên giả lập" />
+                  <input name="contact_name" required readOnly value={ownerName} />
                 </FormField>
                 <FormField wide label="Số điện thoại">
                   <input type="tel" name="contact_phone" required placeholder="Số điện thoại giả lập" />
@@ -248,7 +249,7 @@ export function DatasetCreatePage({ kind }: { kind: RecordKind }) {
           </div>
         )}
         <div className="record-form-actions">
-          <Link className="record-secondary" to={recordPath(kind)}>
+          <Link className="record-secondary" to={recordPath(kind, undefined, scope)}>
             Hủy
           </Link>
           <button className="record-primary" type="submit" disabled={pending}>

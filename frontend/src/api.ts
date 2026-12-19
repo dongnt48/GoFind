@@ -1,15 +1,18 @@
-export type Message = { id: string; sender: 'assistant' | 'user'; text: string; turn: number };
+type Message = { id: string; sender: 'assistant' | 'user'; text: string; turn: number; searchResult?: SearchResult | null };
 export type Conversation = { id: string; messages: Message[] };
-export type Summary = { id: string; title: string; updatedAt: string; turns: number };
+type Summary = { id: string; title: string; updatedAt: string; turns: number };
 type Reply = { conversationId: string; turn: number; mode: 'mock'; messages: Message[] };
 
-async function request<T>(path: string, body?: object): Promise<T> {
+async function request<T>(path: string, body?: object, chatIdentity?: string): Promise<T> {
   const response = await fetch('/api/' + path, {
     ...(body && {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }),
+    headers: {
+      ...(body && { 'Content-Type': 'application/json' }),
+      ...(chatIdentity && { 'X-Chat-Identity': encodeURIComponent(chatIdentity) }),
+    },
     signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) {
@@ -18,12 +21,12 @@ async function request<T>(path: string, body?: object): Promise<T> {
   }
   return response.json();
 }
-export const conversations = () => request<Summary[]>('conversations');
-export const history = (id: string) => request<Conversation>('conversations/' + encodeURIComponent(id));
-export const send = ({ id, text }: { id?: string; text: string }) =>
-  request<Reply>('chat', { conversationId: id, text });
+export const conversations = (actor: string) => request<Summary[]>('conversations', undefined, actor);
+export const history = (id: string, actor: string) => request<Conversation>('conversations/' + encodeURIComponent(id), undefined, actor);
+export const send = ({ id, text, actor }: { id?: string; text: string; actor: string }) =>
+  request<Reply>('chat', { conversationId: id, text }, actor);
 
-export type DatasetCounts = { places: number; listings: number; viewingSlots: number };
+type DatasetCounts = { places: number; listings: number; viewingSlots: number };
 type DatasetError = { valid: false; errorCount: number; errors: { path: string; message: string }[] };
 export type DatasetValidation =
   { valid: true; counts: Omit<DatasetCounts, 'viewingSlots'> } | DatasetError;
@@ -38,8 +41,6 @@ export type DatasetAppend =
 
 export type DatasetReplace =
   (Extract<DatasetAppend, { valid: true }> & { removed: DatasetCounts }) | DatasetError;
-
-export const datasetSummary = () => request<DatasetCounts>('datasets/summary');
 
 async function sendDataset<T>(action: 'validate' | 'append' | 'replace', file: File): Promise<T> {
   const response = await fetch('/api/datasets/' + action, {
@@ -65,14 +66,15 @@ export const appendDataset = (file: File) => sendDataset<DatasetAppend>('append'
 export const replaceDataset = (file: File) => sendDataset<DatasetReplace>('replace', file);
 
 export type RecordKind = 'listings' | 'places';
-export type PlaceRecord = {
+export type ListingScope = 'catalogue' | 'evaluation';
+type PlaceRecord = {
   id: string;
   name: string;
   aliases: string[];
   lat: number;
   lng: number;
 };
-export type ListingRecord = {
+type ListingRecord = {
   id: string;
   title: string;
   area: string;
@@ -83,7 +85,29 @@ export type ListingRecord = {
   pet_policy: string;
   status: string;
 };
-export type ListingDetail = ListingRecord & {
+type SearchListing = ListingRecord & {
+  price_stale: boolean;
+  distance_km: number | null;
+  viewing_slots: string[];
+  reasons: string[];
+};
+export type SearchResult = {
+  criteria: {
+    areas: string[];
+    budget: { value: number; inclusive: boolean } | null;
+    bedrooms: number | null;
+    pet: 'cat' | 'dog' | 'both' | 'any' | null;
+    destination: { requested: string; name: string | null } | null;
+    viewing_date: string | null;
+    limit: number;
+  };
+  as_of: string;
+  total: number;
+  duplicates_removed: number;
+  listings: SearchListing[];
+};
+type ListingDetail = ListingRecord & {
+  viewer: ViewerIdentity & { is_own_listing: boolean };
   address_hint: string;
   lat: number;
   lng: number;
@@ -94,10 +118,31 @@ export type ListingDetail = ListingRecord & {
 };
 export type RecordPage<T> = { items: T[]; total: number; page: number; pageSize: number };
 
-export function listDatasetRecords(kind: RecordKind, page: number) {
-  return request<RecordPage<ListingRecord | PlaceRecord>>('datasets/' + kind + '?page=' + page);
+function recordEndpoint(kind: RecordKind, scope: ListingScope) {
+  return scope === 'catalogue' && kind === 'listings' ? 'listings' : 'datasets/' + kind;
 }
-export const getDatasetRecord = (kind: RecordKind, id: string) =>
-  request<ListingDetail | PlaceRecord>('datasets/' + kind + '/' + encodeURIComponent(id));
-export const createDatasetRecord = (kind: RecordKind, body: object) =>
-  request<DatasetAppend>('datasets/' + kind, body);
+
+export function listDatasetRecords(kind: RecordKind, page: number, scope: ListingScope = 'evaluation') {
+  return request<RecordPage<ListingRecord | PlaceRecord>>(recordEndpoint(kind, scope) + '?page=' + page);
+}
+export const getDatasetRecord = (kind: RecordKind, id: string, scope: ListingScope = 'evaluation') =>
+  request<ListingDetail | PlaceRecord>(recordEndpoint(kind, scope) + '/' + encodeURIComponent(id));
+export const createDatasetRecord = (kind: RecordKind, body: object, scope: ListingScope = 'evaluation') =>
+  request<DatasetAppend>(recordEndpoint(kind, scope), body);
+
+export type ViewerIdentity =
+  { role: 'guest' | 'renter'; owner_id: null } | { role: 'owner'; owner_id: string };
+export function chatIdentityKey(viewer: ViewerIdentity) {
+  return viewer.role === 'owner' ? 'owner:' + viewer.owner_id : viewer.role;
+}
+export type OwnerOption = { id: string; name: string };
+
+export const currentIdentity = () => request<ViewerIdentity>('evaluation/identity');
+export const selectIdentity = (
+  selection: { role: 'guest' | 'renter' } | { role: 'owner'; owner_id: string },
+) => request<ViewerIdentity>('evaluation/identity', selection);
+export const evaluationOwners = () => request<OwnerOption[]>('evaluation/owners');
+
+type EvaluationClock = { now: string; timezone: 'Asia/Ho_Chi_Minh'; fixed: boolean };
+export const currentClock = () => request<EvaluationClock>('evaluation/clock');
+export const selectClock = (now: string | null) => request<EvaluationClock>('evaluation/clock', { now });

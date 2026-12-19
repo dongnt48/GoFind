@@ -20,7 +20,7 @@ services:
       PGPASSWORD: local-migration
     volumes:
       - ./backend/prisma/migrations:/migrations:ro
-    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "gofind", "-v", "ON_ERROR_STOP=1", "-f", "/migrations/002_dataset_append/migration.sql", "-f", "/migrations/003_dataset_replace/migration.sql"]
+    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "gofind", "-v", "ON_ERROR_STOP=1", "-f", "/migrations/002_dataset_append/migration.sql", "-f", "/migrations/003_dataset_replace/migration.sql", "-f", "/migrations/004_search_results/migration.sql", "-f", "/migrations/005_single_owner/migration.sql"]
     depends_on:
       postgres:
         condition: service_healthy

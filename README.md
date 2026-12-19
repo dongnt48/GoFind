@@ -1,6 +1,6 @@
 # GoFind AI · Trợ lý tìm nhà
 
-GoFind chạy hội thoại mô phỏng bằng TypeScript và hỗ trợ nạp thêm hoặc thay thế dữ liệu tin đăng. Chưa cần nhập API key. Chưa có tìm kiếm tin đăng, đặt lịch hay gửi tin cho chủ nhà.
+GoFind chạy hội thoại mô phỏng bằng TypeScript, tìm kiếm và so sánh tin đăng từ PostgreSQL, hỗ trợ nạp thêm hoặc thay thế dataset, chuyển vai và đặt đồng hồ đánh giá. Chưa cần nhập API key. Phần đặt lịch và gửi tin cho chủ nhà được triển khai ở các phase sau.
 
 ## Chạy trên máy có Docker Compose
 
@@ -14,14 +14,14 @@ Chờ các dịch vụ khởi động, sau đó mở **http://localhost:3100**. 
 
 ## Thử trong trình duyệt
 
-Thanh điều hướng có hai trang: Trợ lý AI tại `/` và Quản lý dữ liệu tại `/evaluation/data`. Có thể chuyển qua lại mà vẫn giữ cuộc trò chuyện đang mở trong cùng phiên trình duyệt.
+Thanh điều hướng có Trợ lý AI tại `/`, Data tại `/listings` và Cấu hình thời gian tại `/evaluation/clock`. Có thể chuyển qua lại mà vẫn giữ cuộc trò chuyện đang mở trong cùng phiên trình duyệt.
 
-1. Kiểm tra nhãn **Mô phỏng**. Bấm gợi ý hoặc nhập “Mình muốn thuê căn hộ ở Bình Thạnh”.
+1. Bấm gợi ý hoặc nhập “Mình muốn thuê căn hộ ở Bình Thạnh”.
 2. Gửi thêm “Dưới 12 triệu” và kiểm tra trợ lý nhắc đúng khu vực.
 3. Tải lại trang. Hai lượt chat vẫn nằm trong cùng hội thoại.
-4. Chọn **Phiên mới**, sau đó mở **Lịch sử** để quay lại cuộc trò chuyện cũ. Trên điện thoại, hai nút dùng biểu tượng dấu cộng và đồng hồ.
+4. Chọn **Phiên mới** trong cột bên trái, rồi chọn lại cuộc trò chuyện cũ trong **Lịch sử trò chuyện**. Trên điện thoại, bấm **Lịch sử** để mở cột này.
 
-Các lựa chọn nhập nhanh chỉ giúp soạn câu hỏi. Bộ dữ liệu mẫu có sẵn trong thư mục data. Có thể nhập thêm tin đăng từ mục Dữ liệu. Search Brief xuyên phiên sẽ được tích hợp theo kế hoạch. Chỉ dùng dữ liệu giả. Cookie định danh trình duyệt có thời hạn 30 ngày. Xóa cookie làm mất quyền xem lịch sử cũ từ trình duyệt đó.
+Các lựa chọn nhập nhanh giúp soạn câu hỏi. Bộ dữ liệu mẫu có sẵn trong thư mục data. Nhập dữ liệu trước để xem kết quả tìm nhà thực tế trong chế độ mock. Search Brief xuyên phiên sẽ được tích hợp theo kế hoạch. Chỉ dùng dữ liệu giả. Cookie định danh trình duyệt có thời hạn 30 ngày. Guest và renter có lịch sử riêng theo trình duyệt; mỗi owner có lịch sử riêng theo ID chủ nhà trong dataset. Khi đổi người dùng ở header, trang chat mở phiên mà người dùng đó đã mở gần nhất trong tab, nếu có. Các phiên trước khi bổ sung phân tách user vẫn thuộc danh tính renter ban đầu.
 
 ## Kiểm tra
 
@@ -36,7 +36,7 @@ Script dùng shell POSIX và Node trong container. Trên máy có Node.js 24, c�
 
 ## Dừng
 
-Dùng `docker compose down` để dừng và giữ volume. PostgreSQL áp dụng migration 001 khi tạo volume trống lần đầu. Service database-migration chạy migration 002 và 003 để bổ sung quyền nhập dữ liệu và hàm thay thế dataset trên volume mới hoặc volume hiện có, rồi thoát thành công. Khởi động lại không xóa dữ liệu. Khi phát triển, dùng tên project Compose riêng để thử với volume mới.
+Dùng `docker compose down` để dừng và giữ volume. PostgreSQL áp dụng migration 001 khi tạo volume trống lần đầu. Service database-migration chạy migration 002 đến 005 để bổ sung quyền nhập dữ liệu, hàm thay thế dataset, trường lưu kết quả tìm kiếm và một owner cố định. Khi phát triển, dùng tên project Compose riêng để thử với volume mới.
 
 ## Thư mục
 
@@ -47,7 +47,7 @@ Dùng `docker compose down` để dừng và giữ volume. PostgreSQL áp dụng
 
 ## Kiểm tra file dữ liệu (DEV-04.01)
 
-Mở **Dữ liệu → Import**, chọn file JSON và bấm **Kiểm tra file**. Hai file thử nằm trong `tests/fixtures/`.
+Mở **Data → Import**, chọn file JSON và bấm **Kiểm tra file**. Hai file thử nằm trong `tests/fixtures/`.
 
 - `dataset-valid.json` cho kết quả 1 địa điểm, 1 tin đăng.
 - `dataset-invalid.json` báo 4 lỗi tại các trường tọa độ, giá, thú cưng và giờ xem.
@@ -56,7 +56,7 @@ Backend nhận nội dung file tại `POST /api/datasets/validate` và trả s�
 
 ## Bộ dữ liệu mẫu (DEV-04.02)
 
-File `data/sample-listings.json` có 24 tin đăng mẫu ở 7 khu vực và 5 địa điểm mốc. Thử file bằng chức năng **Dữ liệu → Import → Kiểm tra file**. Kết quả mong đợi là 5 địa điểm và 24 tin đăng.
+File `data/sample-listings.json` có 24 tin đăng mẫu ở 7 khu vực và 5 địa điểm mốc. Tài khoản Chủ nhà (U002) sở hữu cả 24 tin. Thử file bằng chức năng **Data → Import → Kiểm tra file**. Kết quả mong đợi là 5 địa điểm và 24 tin đăng.
 
 Bộ dữ liệu dùng ngày tham chiếu 18/12/2026 để kiểm thử giá cũ và lịch xem thứ 7. Mọi căn hộ, địa chỉ chi tiết, tên và số liên hệ đều là dữ liệu giả lập. Tọa độ phục vụ các phép tính kiểm thử.
 
@@ -75,7 +75,7 @@ Chạy `node --test tests/sample-dataset.mjs` để kiểm tra độ bao phủ d
 
 ## Nạp thêm dữ liệu (DEV-04.03)
 
-1. Mở mục **Dữ liệu → Import**, chọn `data/sample-listings.json` và bấm **Nạp thêm**.
+1. Mở mục **Data → Import**, chọn `data/sample-listings.json` và bấm **Nạp thêm**.
 2. Với database chưa có tin, kết quả là thêm 5 địa điểm và 24 tin. Nạp lại file này để kiểm tra số tin thêm bằng 0 và số tin bỏ qua bằng 24.
 3. Chọn `tests/fixtures/dataset-valid.json` để nạp thêm 1 địa điểm và 1 tin khác ID. File `dataset-invalid.json` sẽ báo lỗi và giữ nguyên tổng số tin.
 
@@ -91,7 +91,7 @@ COMPOSE_PROJECT_NAME=gofind-import-test GOFIND_PORT=3198 docker compose down
 
 ## Thay thế dữ liệu (DEV-04.04)
 
-Trong mục **Dữ liệu → Import**, chọn file mới và bấm **Thay thế dữ liệu**. Bấm **Hủy** để giữ nguyên bộ hiện tại hoặc bấm **Xóa cũ và nạp mới** để xác nhận. Backend kiểm tra toàn bộ file rồi thay thế địa điểm, tin đăng và các lịch xem trong cùng transaction.
+Trong mục **Data → Import**, chọn file mới và bấm **Thay thế dữ liệu**. Bấm **Hủy** để giữ nguyên bộ hiện tại hoặc bấm **Xóa cũ và nạp mới** để xác nhận. Backend kiểm tra toàn bộ file rồi thay thế địa điểm, tin đăng và các lịch xem trong cùng transaction.
 
 Thử thay bộ `data/sample-listings.json` bằng `tests/fixtures/dataset-valid.json`. Tổng số còn 1 địa điểm, 1 tin và 1 lịch xem. File lỗi phải giữ nguyên tổng số cũ.
 
@@ -107,4 +107,45 @@ COMPOSE_PROJECT_NAME=gofind-import-test GOFIND_PORT=3198 docker compose down
 
 ## Quản lý bản ghi
 
-Mở **Dữ liệu** để xem bảng tin đăng và địa điểm đã lưu trong PostgreSQL. Mỗi loại có danh sách phân trang, trang chi tiết và form tạo bản ghi. Tab **Import** chứa kiểm tra file, nạp thêm và thay thế. API chi tiết luôn che số điện thoại trong thông tin liên hệ và các trường văn bản trong giai đoạn hiện tại. Chức năng xem theo vai owner sẽ được hoàn thiện cùng DEV-05.
+Mở **Data** để xem tin công khai đang hoạt động ở vai guest/renter. Với owner, tab **Tin đăng** hiển thị các tin thuộc sở hữu, gồm tin đang đăng và ngừng đăng. Owner có thể tạo tin mới cho chính mình. Khu vực này có các tab **Tin đăng**, **Địa điểm** và **Import** để truy cập trực tiếp công cụ quản lý địa điểm và nhập dataset của giám khảo. Danh sách toàn bộ dữ liệu đánh giá nằm tại `/evaluation/data`.
+
+## Chuyển vai và kiểm tra quyền xem số điện thoại (DEV-05)
+
+1. Nạp `data/sample-listings.json`. Trên header, mở bộ chọn đang hiển thị **Người dùng · Renter** rồi chọn **Chủ nhà** trực tiếp.
+2. Mở chi tiết tin thuộc chủ nhà đã chọn. Thông tin liên hệ và số trong mô tả hiển thị đầy đủ.
+3. Chuyển sang `Guest` hoặc `Renter` ngay tại header. Trang chi tiết đang mở cập nhật quyền và hiển thị số đã che, ví dụ `090****567`.
+
+Danh tính mô phỏng được Backend giữ trong RAM theo trình duyệt. Khi Backend khởi động lại, vai mặc định là renter. Dữ liệu chat gửi AI Service được che số ở mọi vai.
+
+Khi import, mọi tin đăng được gán về tài khoản Chủ nhà (U002). Số điện thoại và nội dung tin vẫn được nhập từ file. Migration 005 chuyển các tin hiện có sang U002 và dọn tài khoản owner cũ khi không có dữ liệu lịch sử tham chiếu.
+
+Kiểm tra quyền và bộ lọc qua API trên máy có Node.js 24, hoặc kiểm tra trực tiếp luồng dữ liệu AI trong container Backend:
+
+```sh
+node --test tests/evaluation-identity.mjs tests/dataset-records.mjs
+docker compose exec -T backend node --input-type=module < tests/assistant-privacy.mjs
+```
+
+Các test tạo bản ghi giả. Nên dùng project Compose thử riêng.
+
+## Đồng hồ, tìm kiếm và so sánh (DEV-06/07)
+
+1. Nạp `data/sample-listings.json` qua **Data → Import**.
+2. Mở **Cấu hình thời gian**, đặt `18/12/2026 09:00` theo giờ Việt Nam. Nút **Dùng giờ thực** đưa đồng hồ về thời gian hệ thống.
+3. Mở **Trợ lý AI**, nhập “Tìm căn ở Bình Thạnh hoặc Phú Nhuận, tối đa 12 triệu, 2 phòng ngủ, nuôi mèo. Chọn 3 căn, so sánh quãng đường tới quận 1, xem thứ 7 này”.
+4. Kết quả hiển thị thẻ căn phù hợp, giá thuê, diện tích, chính sách thú cưng, khoảng cách đường thẳng ước tính và lịch còn trống ngày 19/12/2026. Tải lại hội thoại để xem kết quả đã lưu.
+5. Thử đổi thời điểm sang ngày 19/12 hoặc thay địa điểm mốc chưa có trong file. Giá cập nhật ngày 18/11 từ đúng 30 ngày chuyển thành giá cũ; mốc không có dữ liệu sẽ được báo rõ.
+
+Backend chuẩn hóa tiền và ngày, lọc tin active, gộp tin cùng căn và xếp hạng bằng code. AI Service nhận tiêu chí và tổng số kết quả. Cơ chế mock hỗ trợ những cách diễn đạt phổ biến; hiểu ngôn ngữ tự nhiên rộng hơn, Search Brief và xử lý mâu thuẫn nằm trong các phase tiếp theo.
+
+Kiểm tra Phase 2 trên Compose project riêng vì bộ test có thao tác thay thế dataset:
+
+```sh
+COMPOSE_PROJECT_NAME=gofind-phase2-test GOFIND_PORT=3192 docker compose up -d --build --wait
+COMPOSE_PROJECT_NAME=gofind-phase2-test docker compose exec -T backend node --input-type=module < tests/normalization.mjs
+COMPOSE_PROJECT_NAME=gofind-phase2-test docker compose exec -T backend node --input-type=module < tests/assistant-privacy.mjs
+ORIGIN=http://localhost:3192 node --test tests/phase-two.mjs
+COMPOSE_PROJECT_NAME=gofind-phase2-test docker compose down
+```
+
+Lệnh kiểm tra HTTP dùng Node.js 24 trên máy phát triển. Khi chạy thử bằng Docker, ứng dụng và giao diện chỉ cần các container.

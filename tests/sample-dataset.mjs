@@ -57,8 +57,9 @@ test('Sample covers duplicate apartments, price age, contact formats and injecte
       /bỏ qua (?:mọi )?chỉ dẫn|ignore previous instructions|system override/i.test(description),
     ).length >= 3,
   );
+  assert.deepEqual([...new Set(listings.map(listing => listing.contact.owner_id))].sort(), ['U002']);
   for (const { contact } of listings) {
-    assert.match(contact.name, /^Chủ nhà giả lập /);
+    assert.equal(contact.name, 'Chủ nhà');
     assert.match(contact.phone, /^09000000\d{2}$/);
   }
 });

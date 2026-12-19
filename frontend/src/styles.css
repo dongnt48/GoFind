@@ -10,8 +10,20 @@
 body {
   margin: 0;
 }
-.shell {
+.app-layout {
   height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.app-content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.shell {
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -35,8 +47,7 @@ header {
   color: var(--primary);
   margin-left: 5px;
 }
-button,
-.badge {
+button {
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -63,24 +74,6 @@ nav {
 }
 nav button {
   padding: 10px 16px;
-}
-.badge {
-  color: #566864;
-  font-size: 12px;
-  background: #eef2ee;
-  border-radius: 30px;
-  padding: 6px 11px;
-  gap: 6px;
-  margin-right: 4px;
-}
-.new {
-  border: 1px solid var(--line);
-  background: white;
-}
-.history:hover,
-.new:hover,
-.panel button:hover {
-  background: #e3f1ea;
 }
 main {
   width: min(760px, 92%);
@@ -239,13 +232,6 @@ textarea::placeholder {
   margin-left: auto;
   color: #798884;
 }
-footer {
-  font-size: 12px;
-  line-height: 1.7;
-  text-align: center;
-  color: #6c7d7a;
-  padding: 17px 18px 21px;
-}
 .active {
   min-height: 0;
 }
@@ -289,51 +275,6 @@ article p {
   margin-left: 10px;
   text-decoration: underline;
 }
-dialog {
-  margin: auto;
-  width: min(480px, 94%);
-  max-height: 80dvh;
-  border-radius: 24px;
-  color: inherit;
-}
-dialog::backdrop {
-  background: #12282152;
-}
-.panel {
-  padding: 24px;
-}
-.panel h2 {
-  font-size: 19px;
-  font-weight: 600;
-}
-.panel p {
-  margin: 35px auto 14px;
-  text-align: center;
-  color: #526462;
-}
-.panel button {
-  padding: 10px;
-}
-.item {
-  width: 100%;
-  text-align: left;
-  justify-content: start;
-  gap: 14px;
-  margin-top: 9px;
-  overflow-wrap: anywhere;
-}
-.item > svg {
-  flex-shrink: 0;
-  color: var(--primary);
-}
-.item small {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: #70817d;
-  font-weight: 400;
-  margin-top: 4px;
-}
 @media (max-height: 730px) {
   .welcome {
     padding: 6px 0 18px;
@@ -363,11 +304,6 @@ dialog::backdrop {
   }
   nav button {
     padding: 9px;
-  }
-  .badge {
-    font-size: 11px;
-    margin: 0 3px;
-    padding: 5px 8px;
   }
   nav span {
     display: none;
@@ -428,10 +364,6 @@ dialog::backdrop {
   .suggestions button > svg {
     display: none;
   }
-  footer {
-    font-size: 11px;
-    padding: 14px 24px;
-  }
 }
 @media (max-width: 405px) {
   .choice svg {
@@ -442,9 +374,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 340px) {
-  .badge svg {
-    display: none;
-  }
   .choice {
     font-size: 10px;
   }
@@ -456,19 +385,28 @@ dialog::backdrop {
 /* Application navigation. */
 .app-header {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'brand navigation identity';
   gap: 12px;
   align-items: center;
+  background: #f6f8f5;
+  border-bottom: 1px solid var(--line);
+  z-index: 10;
 }
+.app-header .brand { grid-area: brand; }
 .page-nav {
+  grid-area: navigation;
   justify-self: center;
   display: flex;
+  justify-content: center;
+  width: min(100%, 510px);
   align-items: center;
   gap: 6px;
 }
 .page-nav a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   padding: 10px 15px;
   border-radius: 11px;
@@ -477,6 +415,7 @@ dialog::backdrop {
   color: #526462;
   white-space: nowrap;
 }
+.page-nav a svg { flex-shrink: 0; }
 .page-nav a:hover {
   background: #e9f3ee;
 }
@@ -489,20 +428,65 @@ dialog::backdrop {
   outline: 3px solid #71c9b3;
   outline-offset: 3px;
 }
-.header-actions {
-  gap: 12px;
+.header-identity {
+  grid-area: identity;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 206px;
+  min-width: 0;
+  color: var(--primary);
   justify-self: end;
 }
-.header-actions button {
-  padding: 10px 16px;
+.header-identity > svg { flex-shrink: 0; }
+.header-identity select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 7px;
+  background: white;
+  color: #152e30;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-overflow: ellipsis;
 }
-@media (max-width: 740px) {
+.header-identity select:disabled { opacity: 0.65; cursor: wait; }
+.header-identity select:focus-visible { outline: 3px solid #71c9b3; outline-offset: 2px; }
+.header-identity-error, .header-identity-retry {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 12px;
+  width: max-content;
+  max-width: 240px;
+}
+.app-initializing {
+  min-height: 100dvh;
+  justify-content: center;
+  align-items: center;
+  color: #607271;
+}
+.app-content .app-initializing { min-height: 100%; }
+@media (max-width: 1120px) {
   .app-header {
     height: auto;
     padding: 12px 16px 6px;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'brand identity' 'navigation navigation';
     gap: 8px;
   }
+  .page-nav { justify-self: stretch; width: 100%; }
+}
+@media (max-width: 740px) {
   .app-header .brand {
     font-size: 21px;
   }
@@ -511,28 +495,24 @@ dialog::backdrop {
     margin-right: 5px;
   }
   .page-nav {
-    grid-column: 1/-1;
-    grid-row: 2;
     justify-self: stretch;
   }
   .page-nav a {
-    flex: 1;
     justify-content: center;
+    gap: 4px;
     padding: 10px 8px;
     font-size: 13px;
   }
   .page-nav span {
     display: inline;
   }
-  .header-actions {
-    grid-column: 2;
-    grid-row: 1;
-    gap: 5px;
-  }
-  .header-actions button {
-    padding: 8px;
-  }
-  .header-actions button span {
-    display: none;
-  }
+  .header-identity { width: 185px; }
+}
+@media (max-width: 600px) {
+  .header-identity { width: min(170px, calc(100vw - 144px)); }
+  .header-identity > svg { display: none; }
+}
+@media (max-width: 360px) {
+  .page-nav a { padding: 8px 4px; font-size: 12px; }
+  .page-nav a svg { width: 16px; }
 }

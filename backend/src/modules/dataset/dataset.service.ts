@@ -1,6 +1,9 @@
-import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { parseDataset } from './dataset.schema';
+import type { ViewerIdentity } from '../evaluation/identity.service';
+import { OWNER } from '../evaluation/owners';
+import { rankListings, searchCriteria, searchSelect } from '../search/search';
 import {
   listingDetailRecord,
   listingDetailSelect,
@@ -32,20 +35,42 @@ export class DatasetService {
     });
   }
 
-  async listRecords(kind: 'listings' | 'places', page: number) {
+  async search(messages: string[], now: Date) {
+    return this.db.$transaction(async (tx) => {
+      const [areas, places] = await Promise.all([
+        tx.listing.findMany({ distinct: ['area'], select: { area: true } }),
+        tx.place.findMany({ select: { name: true, aliases: true, lat: true, lng: true } }),
+      ]);
+      const criteria = searchCriteria(messages, areas.map(({ area }) => area), places, now);
+      if (!criteria) return undefined;
+      const rows = await tx.listing.findMany({
+        where: {
+          status: 'active',
+          ...(criteria.areas.length && { area: { in: criteria.areas } }),
+          ...(criteria.bedrooms !== null && { bedrooms: criteria.bedrooms }),
+        },
+        select: searchSelect,
+      });
+      return rankListings(rows, criteria, now);
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  }
+
+  async listRecords(kind: 'listings' | 'places', page: number, viewer?: ViewerIdentity) {
     const pageSize = 20;
     const offset = (page - 1) * pageSize;
     return this.db.$transaction(
       async (tx) => {
         if (kind === 'listings') {
+          const where = viewer?.role === 'owner' ? { ownerId: viewer.owner_id } : viewer ? { status: 'active' } : {};
           const [rows, total] = await Promise.all([
             tx.listing.findMany({
+              where,
               orderBy: { id: 'asc' },
               skip: offset,
               take: pageSize,
               select: listingListSelect,
             }),
-            tx.listing.count(),
+            tx.listing.count({ where }),
           ]);
           return { items: rows.map(listingRecord), total, page, pageSize };
         }
@@ -59,15 +84,34 @@ export class DatasetService {
     );
   }
 
-  async detail(kind: 'listings' | 'places', id: string) {
+  async detail(
+    kind: 'listings' | 'places',
+    id: string,
+    viewer: ViewerIdentity = { role: 'renter', owner_id: null },
+    publicCatalogue = false,
+  ) {
     if (kind === 'listings') {
       const row = await this.db.listing.findUnique({ where: { id }, select: listingDetailSelect });
-      if (!row) throw new NotFoundException('Không tìm thấy tin đăng.');
-      return listingDetailRecord(row);
+      if (!row || (publicCatalogue && row.status !== 'active' &&
+        !(viewer.role === 'owner' && viewer.owner_id === row.ownerId))) {
+        throw new NotFoundException('Không tìm thấy tin đăng.');
+      }
+      return listingDetailRecord(row, viewer);
     }
     const row = await this.db.place.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Không tìm thấy địa điểm.');
     return placeRecord(row);
+  }
+
+  async createOwnedListing(body: unknown, viewer: ViewerIdentity) {
+    if (viewer.role !== 'owner') throw new ForbiddenException('Chỉ chủ nhà được tạo tin đăng.');
+    const parsed = parseDataset({ places: [], listings: [body] });
+    if (!parsed.valid) return parsed;
+    const listing = parsed.dataset.listings[0];
+    if (listing.contact.owner_id !== viewer.owner_id) {
+      throw new ForbiddenException('Bạn chỉ được tạo tin cho chính mình.');
+    }
+    return this.createRecord('listings', listing);
   }
 
   async createRecord(kind: 'listings' | 'places', body: unknown) {
@@ -118,14 +162,6 @@ export class DatasetService {
           const existingIds = new Set(existing.map(({ id }) => id));
           const newListings = listings.filter((listing) => !existingIds.has(listing.id));
 
-          await tx.user.createMany({
-            data: newListings.map(({ contact }) => ({
-              id: contact.owner_id,
-              displayName: contact.name,
-              role: 'owner',
-            })),
-            skipDuplicates: true,
-          });
           const insertedListings = await tx.listing.createManyAndReturn({
             data: newListings.map((listing) => ({
               id: listing.id,
@@ -140,8 +176,8 @@ export class DatasetService {
               sizeM2: listing.size_m2,
               petPolicy: listing.pet_policy,
               description: listing.description,
-              ownerId: listing.contact.owner_id,
-              contactName: listing.contact.name,
+              ownerId: OWNER.id,
+              contactName: OWNER.name,
               contactPhone: listing.contact.phone,
               postedAt: new Date(listing.posted_at),
               status: listing.status,

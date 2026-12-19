@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
-import { redact } from '../../privacy';
+import { maskPhone, redact } from '../../privacy';
+import type { ViewerIdentity } from '../evaluation/identity.service';
 
 // Fields required for the list view only. Contact data is excluded at query time.
 export const listingListSelect = {
@@ -44,25 +45,22 @@ export function listingRecord(row: ListingListRow) {
   };
 }
 
-function maskContact(phone: string) {
-  const digits = phone
-    .normalize('NFKC')
-    .replace(/\D/g, '')
-    .replace(/^84(?=\d{9,10}$)/, '0');
-  return digits.length > 6 ? digits.slice(0, 3) + '****' + digits.slice(-3) : '****';
-}
-
-export function listingDetailRecord(row: ListingDetailRow) {
+export function listingDetailRecord(row: ListingDetailRow, viewer: ViewerIdentity) {
+  const isOwnListing = viewer.role === 'owner' && viewer.owner_id === row.ownerId;
   return {
     ...listingRecord(row),
-    address_hint: redact(row.addressHint ?? ''),
+    viewer: {
+      ...viewer,
+      is_own_listing: isOwnListing,
+    },
+    address_hint: redact(row.addressHint ?? '', { allowPhone: isOwnListing }),
     lat: row.lat,
     lng: row.lng,
-    description: redact(row.description),
+    description: redact(row.description, { allowPhone: isOwnListing }),
     contact: {
       owner_id: row.ownerId,
       name: redact(row.contactName),
-      phone: maskContact(row.contactPhone),
+      phone: isOwnListing ? row.contactPhone : maskPhone(row.contactPhone),
     },
     viewing_slots: row.viewingSlots.map((slot) => slot.startsAt.toISOString()),
     posted_at: row.postedAt.toISOString(),
@@ -79,7 +77,7 @@ export function placeRecord(row: {
   return {
     id: row.id,
     name: redact(row.name),
-    aliases: row.aliases.map(redact),
+    aliases: row.aliases.map((alias) => redact(alias)),
     lat: row.lat,
     lng: row.lng,
   };

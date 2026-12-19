@@ -16,13 +16,19 @@ export function browserUser(request: Request, response: Response) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export function redact(input: string) {
-  return input
+export function maskPhone(phone: string) {
+  const digits = phone
+    .normalize('NFKC')
+    .replace(/\D/g, '')
+    .replace(/^84(?=\d{9,10}$)/, '0');
+  return digits.length > 6 ? digits.slice(0, 3) + '****' + digits.slice(-3) : '****';
+}
+
+export function redact(input: string, options: { allowPhone?: boolean } = {}) {
+  const text = input
     .normalize('NFKC')
     .replace(/\bsk-[\w-]{8,}/gi, '[khóa đã ẩn]')
-    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/gu, '[email đã ẩn]')
-    .replace(/(?:\+?84|0)(?:[.\s()-]*\d){9,10}/g, (phone) => {
-      const digits = phone.replace(/\D/g, '').replace(/^84/, '0');
-      return digits.slice(0, 3) + '****' + digits.slice(-3);
-    });
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/gu, '[email đã ẩn]');
+  if (options.allowPhone) return text;
+  return text.replace(/(?:\+?84|0)(?:[.\s()-]*\d){9,10}?(?!\d)/g, maskPhone);
 }

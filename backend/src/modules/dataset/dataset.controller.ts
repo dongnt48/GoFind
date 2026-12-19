@@ -8,13 +8,21 @@ import {
   Param,
   Post,
   Query,
+  Req,
+  Res,
 } from '@nestjs/common';
 import { DatasetService } from './dataset.service';
+import { IdentityService } from '../evaluation/identity.service';
+import { browserUser } from '../../privacy';
+import type { Request, Response } from 'express';
 import { validateDataset } from './dataset.schema';
 
 @Controller('api/datasets')
 export class DatasetController {
-  constructor(private readonly datasets: DatasetService) {}
+  constructor(
+    private readonly datasets: DatasetService,
+    private readonly identity: IdentityService,
+  ) {}
 
   @Get('summary')
   summary() {
@@ -51,8 +59,13 @@ export class DatasetController {
   }
 
   @Get('listings/:id')
-  listing(@Param('id') id: string) {
-    return this.datasets.detail('listings', id);
+  listing(
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const viewer = this.identity.current(browserUser(req, res));
+    return this.datasets.detail('listings', id, viewer);
   }
 
   @Get('places/:id')

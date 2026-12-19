@@ -112,13 +112,6 @@
 .data-shell {
   background: #f6f8f5;
 }
-.data-shell .app-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: #f6f8f5;
-  border-bottom: 1px solid var(--line);
-}
 .dataset-page {
   width: min(1080px, 92%);
   margin: 0 auto;
@@ -144,38 +137,6 @@
   font-size: 14px;
   line-height: 1.7;
   margin: 8px 0 24px;
-}
-.dataset-page .dataset-inventory {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  background: none;
-  padding: 0;
-  margin: 0 0 20px;
-}
-.inventory-card {
-  padding: clamp(12px, 2vw, 20px);
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 17px;
-}
-.inventory-card span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #5b6f69;
-}
-.inventory-card svg {
-  color: var(--primary);
-  flex-shrink: 0;
-}
-.inventory-card strong {
-  display: block;
-  font-size: clamp(25px, 3vw, 34px);
-  margin-top: 10px;
-  color: #153a32;
-  font-weight: 700;
 }
 .dataset-grid {
   display: grid;
@@ -223,9 +184,8 @@
   border: 1px dashed var(--line);
   border-radius: 12px;
 }
-.dataset-page .dataset-inventory > p {
-  grid-column: 1/-1;
-}
+.dataset-import-card { width: min(100%, 600px); margin-inline: auto; }
+.dataset-import-card h1 { font-size: 20px; letter-spacing: 0; }
 @media (max-width: 740px) {
   .dataset-grid {
     grid-template-columns: 1fr;
@@ -233,17 +193,6 @@
   }
   .dataset-card {
     padding: 18px;
-  }
-  .dataset-page .dataset-inventory {
-    gap: 8px;
-  }
-  .inventory-card span {
-    font-size: 11px;
-    gap: 5px;
-  }
-  .inventory-card svg {
-    width: 14px;
-    height: 14px;
   }
 }
 

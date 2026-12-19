@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
-import { getDatasetRecord, type RecordKind } from '../../api';
+import { currentIdentity, getDatasetRecord, type RecordKind, type ListingScope } from '../../api';
 import { recordPath } from './dataset-layout';
 import { money, petLabels, statusLabel } from './dataset-records-page';
 
@@ -17,19 +17,32 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 const localTime = (value: string) =>
   new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 
-export function DatasetDetailPage({ kind }: { kind: RecordKind }) {
+export function DatasetDetailPage({ kind, scope = 'evaluation' }: { kind: RecordKind; scope?: ListingScope }) {
   const { id = '' } = useParams();
+  const client = useQueryClient();
+  const identity = useQuery({ queryKey: ['evaluation-identity'], queryFn: currentIdentity, refetchOnMount: false });
+  const switching = useIsMutating({ mutationKey: ['evaluation-identity'] }) > 0;
+  const viewer = identity.data;
   const query = useQuery({
-    queryKey: ['dataset-record', kind, id],
-    queryFn: () => getDatasetRecord(kind, id),
+    queryKey: ['dataset-record', kind, id, scope, viewer?.role, viewer?.owner_id],
+    queryFn: () => getDatasetRecord(kind, id, scope),
+    enabled: !!viewer && !switching,
+    gcTime: 0,
+    refetchOnWindowFocus: true,
   });
-  const data = query.data;
+  const loaded = query.data;
+  const viewerMismatch = !!(loaded && 'viewer' in loaded &&
+    (loaded.viewer.role !== viewer?.role || loaded.viewer.owner_id !== viewer?.owner_id));
+  useEffect(() => {
+    if (viewerMismatch && !switching) client.invalidateQueries({ queryKey: ['evaluation-identity'] });
+  }, [viewerMismatch, switching, client]);
+  const data = switching || viewerMismatch || query.isFetching || query.isError ? undefined : loaded;
   return (
     <>
-      <Link className="record-back" to={recordPath(kind)}>
+      <Link className="record-back" to={recordPath(kind, undefined, scope)}>
         <ArrowLeft size={18} /> Quay lại danh sách
       </Link>
-      {query.isLoading && <p className="records-empty">Đang tải chi tiết…</p>}
+      {(switching || viewerMismatch || query.isFetching) && <p className="records-empty">Đang tải chi tiết…</p>}
       {query.isError && (
         <p className="records-empty" role="alert">
           {query.error.message}
@@ -66,6 +79,15 @@ export function DatasetDetailPage({ kind }: { kind: RecordKind }) {
               <div className="record-stack">
                 <section className="dataset-card">
                   <h2>Thông tin liên hệ</h2>
+                  <div className="record-viewer">
+                    Vai đang xem: <strong>{data.viewer.role}</strong>
+                    {data.viewer.role === 'owner' && (
+                      <div>
+                        {data.viewer.owner_id} ·{' '}
+                        {data.viewer.is_own_listing ? 'Chủ của tin này' : 'Không phải chủ của tin này'}
+                      </div>
+                    )}
+                  </div>
                   <dl className="record-detail-fields">
                     <Field label="Mã chủ nhà">{data.contact.owner_id}</Field>
                     <Field label="Tên">{data.contact.name}</Field>

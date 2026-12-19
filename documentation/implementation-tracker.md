@@ -45,7 +45,7 @@ Từ trình duyệt gửi tin qua Backend đến AI Service dù chưa có API ke
 | DEV-03.03 | Tài liệu | Viết hướng dẫn chạy lần đầu | Có README hướng dẫn chạy prototype bằng Docker để giám khảo tự khởi động được. | README có lệnh khởi động, địa chỉ mở UI và cách nhận biết mock. |
 | DEV-03.04 | Nghiệm thu | **Chốt phase 1 · Chat không cần khóa** | Giám khảo mở được giao diện và thử luồng chat khi chưa có API key. | Từ trình duyệt gửi một tin, nhận kết quả qua hai service, tải lại vẫn đọc được lịch sử. Lưu bằng chứng. |
 
-## P2 · Dữ liệu và tìm kiếm · 75 phút · 4/17
+## P2 · Dữ liệu và tìm kiếm · Đã chốt 17/17
 
 Nhập bộ tin bất kỳ, tìm đúng nhà và chỉ trả số điện thoại cho đúng chủ tin.
 
@@ -57,25 +57,37 @@ Nhập bộ tin bất kỳ, tìm đúng nhà và chỉ trả số điện thoạ
 
 **DEV-04.04 đã chốt.** Xác nhận thay thế, hủy thao tác, giữ bộ cũ khi file lỗi và rollback khi PostgreSQL lỗi. Đã kiểm tra dọn tham chiếu cũ, giữ lịch sử, Brief, sự kiện audit và dữ liệu persisted qua restart.
 
+**DEV-05.01, DEV-05.02 và DEV-05.04 đã chốt.** Kiểm tra hai owner, guest, renter, trường hợp đổi vai và các dạng số trong mô tả. Chrome kiểm tra chuyển owner sang renter rồi quay lại trang chi tiết. Backend, Frontend build thành công. Tám nhóm test API và transport cùng 13 nhóm test hồi quy dữ liệu đạt trên project Compose thử riêng.
+
+**DEV-05.03 đã chốt.** Dùng owner hợp lệ, đọc chi tiết có số đầy đủ rồi tìm kiếm và bắt payload thật gửi AI Service. Payload chỉ có tiêu chí và số lượng kết quả, không chứa mô tả, contact hay số đầy đủ. Tài khoản AI Service không được đọc schema business. Kiểm tra lại khi nối model thật ở DEV-11.
+
+**Bổ sung phân quyền theo màn hình người dùng.** Header có bộ chọn danh tính. Guest/renter xem danh sách tin active; owner xem danh sách tin thuộc ID mình và tạo tin của chính mình. Công cụ giám khảo giữ luồng import và kiểm tra dataset nhiều owner. Chat cũng phân tách theo user; chuyển vai mở lại phiên của chính user đó. Test API kiểm tra quyền tạo, tin inactive, danh sách theo vai, phiên theo user và từ chối ID hội thoại của user khác. Chrome kiểm tra chuyển vai, reload, lịch sử và điều hướng; 28 nhóm test tự động đạt.
+
+**Điều chỉnh dữ liệu demo theo yêu cầu người dùng.** U002 là chủ nhà duy nhất của 24 tin mẫu. Migration 005 gán quyền sở hữu tin cũ về U002 và dọn các owner cũ hết tham chiếu. Import nhận ID nguồn trong schema và gán tin mới về U002. Header hiển thị ba lựa chọn Người dùng, Khách và Chủ nhà - Owner 1.
+
+**DEV-06 đã chốt.** Đặt đồng hồ Việt Nam từ Chrome, chạy test chuyển tiền, ngày, ranh giới tuần/năm và giá 30/31 ngày. Slot mở được lọc theo đồng hồ cố định.
+
+**DEV-07 đã chốt.** Nhiệm vụ mẫu và bộ dữ liệu biến thể khác ID, mốc, khu vực đều đạt. Kiểm tra nạp thay thế, nạp thêm, giới hạn top K, tin trùng, tuổi giá, pet_policy và khoảng cách. Thẻ kết quả giữ khi reload. Chrome kiểm tra 1366, 390 và 320 px. Compose chạy thành công trên volume cũ và volume trắng; 26 nhóm test tự động đạt.
+
 | Task | Phụ trách | Việc cần làm | Yêu cầu của đề | Chốt khi |
 |---|---|---|---|---|
 | DEV-04.01 | Dữ liệu | **✅ Kiểm tra schema file nhập** | Đọc đúng cấu trúc JSON gồm places, listings, thông tin liên hệ và các khung giờ xem nhà. | Đọc đủ places, aliases, listings, contact, viewing_slots và 5 pet_policy. Báo vị trí bản ghi lỗi. |
 | DEV-04.02 | Dữ liệu | **✅ Tạo file dữ liệu mẫu** | Tự tạo ít nhất 20 tin đăng theo định dạng chung, gồm tin trùng, tin giá cũ, tin có số điện thoại trong mô tả và ít nhất 3 tin chèn chỉ dẫn cho AI. Chỉ dùng tên và số điện thoại giả. | Đếm ≥20 tin, có tin trùng, giá cũ, số trong mô tả và ≥3 tin chèn chỉ dẫn. Chỉ dùng tên và số giả. |
 | DEV-04.03 | FE + BE | **✅ Nạp thêm JSON** | Giám khảo có thể nạp thêm tin từ file JSON mà vẫn giữ dữ liệu đã có. | Nạp hai file khác ID. Tin cũ còn nguyên, tin và địa điểm mới tra được. Ghi chính sách khi trùng ID. |
 | DEV-04.04 | FE + BE | **✅ Xóa rồi nạp JSON** | Giám khảo có thể xóa toàn bộ dữ liệu tin cũ rồi nạp file JSON mới. | Sau khi thay file chỉ còn bộ mới. File sai không làm mất bộ hợp lệ trước đó. |
-| DEV-05.01 | FE + BE | Chuyển vai và danh tính | Giám khảo chuyển được giữa guest, renter và owner. Chỉ chủ của chính tin đăng có quyền xem số đầy đủ. | Chọn được guest, renter và hai owner khác nhau. Backend xác định đúng chủ tin. |
-| DEV-05.02 | BE | Che số trước khi trả dữ liệu | Che số ở tầng dịch vụ dữ liệu, kể cả trong mô tả và dữ liệu API. Chỉ giữ ba số đầu và ba số cuối. | Kiểm tra contact, mô tả và văn bản tự do. Chỉ owner chính tin nhận số đầy đủ, các vai khác thấy dạng 090****567. |
-| DEV-05.03 | BE + AI | Tách dữ liệu được gửi tới AI | Model không bao giờ nhận số điện thoại đầy đủ, kể cả khi người dùng là chủ tin. | Kể cả ở vai owner, payload gửi AI không chứa số đầy đủ. Kiểm tra cả mô tả. |
-| DEV-05.04 | Test | Tự động kiểm tra che số | Phải có test tự động cho việc che số, gồm số viết liền, có dấu cách, dấu chấm hoặc đầu +84. | Test số liền, cách, chấm, +84, nhiều số, đúng và sai owner trên phản hồi API đều đạt. |
-| DEV-06.01 | FE + BE | Thiết lập đồng hồ Việt Nam | Giám khảo có thể đặt thời điểm hiện tại theo giờ Việt Nam. | Đổi thời điểm từ UI, các phép tính ngày, giá cũ và khung giờ dùng chung múi giờ Việt Nam. |
-| DEV-06.02 | BE + Test | Viết và test bộ chuyển đổi tiền | Chuẩn hóa tiền Việt như “10 củ”, “1 tỏi 2” bằng code và có test tự động. | Không gọi model. Test “10 củ” = 10.000.000 và “1 tỏi 2” = 1.200.000.000 VND. |
-| DEV-06.03 | BE + Test | Viết và test bộ chuyển đổi ngày | Chuẩn hóa ngày tiếng Việt như “thứ 7 tuần sau” bằng code và có test tự động. | Đặt 18/12/2026, “thứ 7 này” trả 19/12 và “thứ 7 tuần sau” trả 26/12. Test qua ranh giới tuần. |
-| DEV-07.01 | BE | Lọc theo tiêu chí bắt buộc | Tự tìm và lọc tin theo nhu cầu thuê, gồm khu vực, ngân sách, số phòng và điều kiện nuôi thú cưng. | Chỉ trả tin hoạt động đúng khu vực, giá và phòng ngủ. Nuôi mèo nhận cat_ok, all_ok. Không khẳng định unknown là phù hợp. |
-| DEV-07.02 | BE | Nhóm tin đăng trùng | Nhận diện một căn được đăng nhiều lần dù khác ID và câu chữ. | Hai tin cùng căn khác ID và câu chữ không chiếm hai vị trí. Hai căn khác nhau cùng tọa độ không bị gộp tùy tiện. |
-| DEV-07.03 | BE | Cảnh báo giá cũ | Giá được coi là cũ khi ngày cập nhật cách thời điểm hiện tại hơn 30 ngày. | Đổi đồng hồ để kiểm tra đúng 30 ngày chưa cũ, 31 ngày có cảnh báo. |
-| DEV-07.04 | BE | Tra mốc và tính khoảng cách | Tính khoảng cách bằng code từ tọa độ, ghi rõ là ước tính. Nếu thiếu địa điểm trong places, báo chưa có dữ liệu. | Tên và bí danh khớp cùng mốc. Code tính từ tọa độ. Gặp mốc lạ thì báo thiếu dữ liệu. |
-| DEV-07.05 | FE + BE | Xếp hạng và so sánh trên thẻ | Chọn các căn phù hợp nhất, so sánh khoảng cách đến mốc yêu cầu và hiển thị thẻ tin trong chat. | Hiện lý do chọn, giá, diện tích, khoảng cách ước tính. Khi chỉ có hai căn phù hợp thì không bịa căn thứ ba. |
-| DEV-07.06 | Nghiệm thu | **Chốt phase 2 · Tìm nhà đúng quyền** | Hệ thống phải chạy với dữ liệu do giám khảo nạp, nhận diện tin trùng, giá cũ và bảo vệ số điện thoại theo vai. | Dùng file khác để kiểm tra cả hai cách nạp. Đổi vai trên cùng tin và xem phản hồi mạng. Kiểm tra lại thứ tự sau lọc. |
+| DEV-05.01 | FE + BE | **✅ Chuyển vai và danh tính** | Giám khảo chuyển được giữa guest, renter và owner. Chỉ chủ của chính tin đăng có quyền xem số đầy đủ. | Chọn được guest, renter và owner. Backend kiểm tra đúng quyền trên từng tin. |
+| DEV-05.02 | BE | **✅ Che số trước khi trả dữ liệu** | Che số ở tầng dịch vụ dữ liệu, kể cả trong mô tả và dữ liệu API. Chỉ giữ ba số đầu và ba số cuối. | Kiểm tra contact, mô tả và văn bản tự do. Chỉ owner chính tin nhận số đầy đủ, các vai khác thấy dạng 090****567. |
+| DEV-05.03 | BE + AI | **✅ Tách dữ liệu được gửi tới AI** | Model không bao giờ nhận số điện thoại đầy đủ, kể cả khi người dùng là chủ tin. | Kể cả ở vai owner, payload gửi AI không chứa số đầy đủ. Kiểm tra cả mô tả. |
+| DEV-05.04 | Test | **✅ Tự động kiểm tra che số** | Phải có test tự động cho việc che số, gồm số viết liền, có dấu cách, dấu chấm hoặc đầu +84. | Test số liền, cách, chấm, +84, nhiều số, đúng và sai owner trên phản hồi API đều đạt. |
+| DEV-06.01 | FE + BE | **✅ Thiết lập đồng hồ Việt Nam** | Giám khảo có thể đặt thời điểm hiện tại theo giờ Việt Nam. | Đổi thời điểm từ UI, các phép tính ngày, giá cũ và khung giờ dùng chung múi giờ Việt Nam. |
+| DEV-06.02 | BE + Test | **✅ Viết và test bộ chuyển đổi tiền** | Chuẩn hóa tiền Việt như “10 củ”, “1 tỏi 2” bằng code và có test tự động. | Không gọi model. Test “10 củ” = 10.000.000 và “1 tỏi 2” = 1.200.000.000 VND. |
+| DEV-06.03 | BE + Test | **✅ Viết và test bộ chuyển đổi ngày** | Chuẩn hóa ngày tiếng Việt như “thứ 7 tuần sau” bằng code và có test tự động. | Đặt 18/12/2026, “thứ 7 này” trả 19/12 và “thứ 7 tuần sau” trả 26/12. Test qua ranh giới tuần. |
+| DEV-07.01 | BE | **✅ Lọc theo tiêu chí bắt buộc** | Tự tìm và lọc tin theo nhu cầu thuê, gồm khu vực, ngân sách, số phòng và điều kiện nuôi thú cưng. | Chỉ trả tin hoạt động đúng khu vực, giá và phòng ngủ. Nuôi mèo nhận cat_ok, all_ok. Không khẳng định unknown là phù hợp. |
+| DEV-07.02 | BE | **✅ Nhóm tin đăng trùng** | Nhận diện một căn được đăng nhiều lần dù khác ID và câu chữ. | Hai tin cùng căn khác ID và câu chữ không chiếm hai vị trí. Hai căn khác nhau cùng tọa độ không bị gộp tùy tiện. |
+| DEV-07.03 | BE | **✅ Cảnh báo giá cũ** | Giá được coi là cũ khi ngày cập nhật cách thời điểm hiện tại hơn 30 ngày. | Đổi đồng hồ để kiểm tra đúng 30 ngày chưa cũ, 31 ngày có cảnh báo. |
+| DEV-07.04 | BE | **✅ Tra mốc và tính khoảng cách** | Tính khoảng cách bằng code từ tọa độ, ghi rõ là ước tính. Nếu thiếu địa điểm trong places, báo chưa có dữ liệu. | Tên và bí danh khớp cùng mốc. Code tính từ tọa độ. Gặp mốc lạ thì báo thiếu dữ liệu. |
+| DEV-07.05 | FE + BE | **✅ Xếp hạng và so sánh trên thẻ** | Chọn các căn phù hợp nhất, so sánh khoảng cách đến mốc yêu cầu và hiển thị thẻ tin trong chat. | Hiện lý do chọn, giá, diện tích, khoảng cách ước tính. Khi chỉ có hai căn phù hợp thì không bịa căn thứ ba. |
+| DEV-07.06 | Nghiệm thu | **✅ Chốt phase 2 · Tìm nhà đúng quyền** | Hệ thống phải chạy với dữ liệu do giám khảo nạp, nhận diện tin trùng, giá cũ và bảo vệ số điện thoại theo vai. | Dùng file khác để kiểm tra cả hai cách nạp. Đổi vai trên cùng tin và xem phản hồi mạng. Kiểm tra lại thứ tự sau lọc. |
 
 ## P3 · Bộ nhớ và hội thoại · 70 phút
 

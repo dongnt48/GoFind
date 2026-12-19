@@ -35,6 +35,7 @@ CREATE TABLE business.messages (
   turn integer NOT NULL CHECK (turn > 0),
   sender text NOT NULL CHECK (sender IN ('user','assistant')),
   redacted_text text NOT NULL,
+  search_result jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX messages_by_turn ON business.messages (conversation_id, turn, created_at);

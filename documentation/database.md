@@ -43,6 +43,7 @@ erDiagram
 - “Có căn nào mới?” dùng tiêu chí đã lưu và `posted_at > last_search_at`. Chỉ cập nhật mốc sau khi tìm thành công. Xóa mốc khi thay bộ dữ liệu hoặc thay phạm vi tìm kiếm. Chỉ lưu nội dung chat đã loại dữ liệu nhạy cảm.
 - Khi import, giữ nguyên ID văn bản như L001, P01, U045. Tạo user owner từ contact trước khi thêm tin, tách từng phần tử viewing_slots thành một hàng. Thời điểm dùng TIMESTAMPTZ, riêng ngày cập nhật giá giữ DATE. Giá cũ khi ngày Việt Nam giả lập trừ ngày cập nhật lớn hơn 30. Tính lại khi truy vấn.
 - `places` là bảng mốc độc lập. Tìm theo tên hoặc bí danh, tính khoảng cách đường chim bay từ tọa độ. Không lưu cột khoảng cách cố định vì mỗi lượt có thể đổi điểm đến.
+- Migration 004 bổ sung `messages.search_result` để lưu snapshot thẻ kết quả đã che, tiêu chí và thời điểm tìm. Kết quả được ghi cùng hai tin nhắn. Lượt tìm mới luôn đọc dataset hiện tại.
 
 Ví dụ một phần của `criteria` cho ngân sách đã chốt
 
