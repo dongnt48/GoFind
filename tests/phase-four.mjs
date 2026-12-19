@@ -124,3 +124,62 @@ test('DEV-11–14 reconciles requests, retries, plans, changed input and isolate
   cookie = '';
   assert.deepEqual(await api('evaluation/runs'), []);
 });
+
+test('BYOK normalizes /chat/completions suffix, handles null cached_tokens and fenced JSON probe', async t => {
+  let cookie = '';
+  async function api(path, body) {
+    const r = await fetch('http://127.0.0.1:8080/api/' + path, {
+      headers: { cookie, 'content-type': 'application/json' },
+      ...(body && { method: 'POST', body: JSON.stringify(body) }),
+    });
+    cookie = r.headers.get('set-cookie')?.split(';')[0] ?? cookie;
+    const data = await r.json();
+    assert.ok(r.ok, path + ' ' + JSON.stringify(data));
+    return data;
+  }
+  const secret = 'sk-compat-' + randomUUID();
+  const seenModels = [];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const part of req) body += part;
+    const input = JSON.parse(body);
+    seenModels.push({ url: req.url, input });
+    assert.equal(req.url, '/v1/chat/completions');
+    res.end(JSON.stringify({
+      choices: [{ message: { content: '```json\n{"ok": true}\n```' } }],
+      usage: { prompt_tokens: 42, completion_tokens: 8, prompt_tokens_details: { cached_tokens: null } },
+    }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+
+  const fullEndpointUrl = 'http://127.0.0.1:' + server.address().port + '/v1/chat/completions';
+  const cfg = await api('evaluation/model', { task_id: 'T-COMPAT', base_url: fullEndpointUrl, model: 'o4-mini', key: secret });
+  assert.equal(cfg.base_url, 'http://127.0.0.1:' + server.address().port + '/v1');
+  const probeRes = await api('evaluation/probe', {});
+  assert.equal(probeRes.ok, true);
+  assert.equal(seenModels[0].input.max_completion_tokens, 256);
+  assert.equal(seenModels[0].input.max_tokens, undefined);
+  const [run] = await api('evaluation/runs');
+  assert.equal(run.tasks[0].calls[0].usage_source, 'provider');
+  assert.equal(run.tasks[0].calls[0].input_tokens, 42);
+  assert.equal(run.tasks[0].calls[0].cached_input_tokens, 0);
+  assert.equal(run.tasks[0].calls[0].output_tokens, 8);
+
+  // Switching model on the same Base URL without re-entering API key reuses RAM key
+  const switched = await api('evaluation/model', { task_id: 'T-COMPAT', base_url: cfg.base_url, model: 'gpt-5.5', key: '' });
+  assert.equal(switched.connected, true);
+  assert.equal(switched.model, 'gpt-5.5');
+  assert.ok(!JSON.stringify(switched).includes(secret));
+  assert.equal((await api('evaluation/probe', {})).ok, true);
+  assert.equal(seenModels.at(-1).input.model, 'gpt-5.5');
+
+  // Changing Base URL to a different host without re-entering key MUST be rejected (DEV-11.02 / Gate 4)
+  const badRes = await fetch('http://127.0.0.1:8080/api/evaluation/model', {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ task_id: 'T-COMPAT', base_url: 'https://other.example.com/v1', model: 'gpt-5.5', key: '' }),
+  });
+  assert.equal(badRes.status, 400);
+});

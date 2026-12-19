@@ -104,7 +104,8 @@ test('Different imported dataset controls candidates, duplicates, aliases, price
   ] };
   assert.equal((await replace(visit, dataset)).inserted.listings, dataset.listings.length);
   await visit('evaluation/clock', { now: reference });
-  await visit('evaluation/identity', { role: 'owner', owner_id: 'U002' });
+  await visit('evaluation/identity', { role: 'owner', owner_id: 'U002' }, 400);
+  await visit('evaluation/identity', { role: 'owner', owner_id: 'OWNER-X' });
   const own = await visit('datasets/listings/X-NEW');
   assert.equal(own.contact.phone, '0901234567');
   const query = 'Tìm top 10 căn ở Khu Sao Mai, đổi khu vực, tối đa 12 củ, 2PN, nuôi mèo, so sánh khoảng cách tới mốc x';
@@ -130,6 +131,9 @@ test('Different imported dataset controls candidates, duplicates, aliases, price
   const onlyTwo = (await search(visit, 'Tìm 2PN ở Khu Sao Mai, đổi ngân sách xuống dưới 11 triệu, nuôi mèo, chọn 3 căn')).result;
   assert.equal(onlyTwo.listings.length, 2);
   assert.equal(onlyTwo.total, 2);
+  const naturalPet = (await search(visit, 'Tìm căn ở Khu Sao Mai, tối đa 12 triệu, 2PN, có nuôi 1 bé mèo')).result;
+  assert.equal(naturalPet.criteria.pet, 'cat');
+  assert.ok(naturalPet.listings.length >= 2 && naturalPet.listings.every(item => ['cat_ok', 'all_ok'].includes(item.pet_policy)));
   const limited = (await search(visit, 'Tìm cho mình 2 căn ở Khu Sao Mai, đổi ngân sách thành tối đa 12 triệu, 2PN, nuôi mèo')).result;
   assert.equal(limited.criteria.limit, 2);
   assert.equal(limited.listings.length, 2);
