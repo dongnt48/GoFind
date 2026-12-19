@@ -57,4 +57,25 @@ Thứ tự dự kiến là nhập và tìm kiếm dữ liệu theo vai, Search B
 - Chọn quy tắc xếp hạng xác định, ưu tiên giá còn mới, lịch trống vào ngày yêu cầu, khoảng cách tới mốc (nếu có), giá thuê thấp rồi diện tích lớn. Giá quá 30 ngày vẫn có thể xuất hiện kèm cảnh báo. Chỉ tin active và khớp điều kiện thú cưng mới vào kết quả.
 - Tin trùng được nhóm bằng owner, khu vực, tọa độ, phòng ngủ, diện tích và mã căn/địa chỉ chuẩn hóa. Chọn bản mới nhất theo ngày cập nhật giá, sau đó ngày đăng. Đây là heuristic thận trọng cho dataset prototype; tin cùng căn có tọa độ hoặc mã căn khác cần thêm dữ liệu nhận diện để gộp chính xác.
 - Backend thực hiện tìm kiếm, tính Haversine và lọc lịch. AI Service chỉ nhận tiêu chí rút gọn cùng tổng số và số căn trả về. Các mô tả tự do không tham gia điều phối. Giao diện nhận thẻ đã che số ở mọi vai, truy cập chi tiết theo quyền hiện thời.
-- Lưu kết quả đã che như snapshot trên tin nhắn assistant để giữ lịch sử khi reload. Mỗi lượt tìm mới truy vấn bộ dữ liệu hiện tại. Phase 3 sẽ bổ sung bộ nhớ tiêu chí và kiểm tra lại ID khi tham chiếu kết quả cũ.
+- Lưu kết quả đã che như snapshot trên tin nhắn assistant để giữ lịch sử khi reload. Mỗi lượt tìm mới truy vấn bộ dữ liệu hiện tại.
+
+## DEV-08–10 · Bộ nhớ và hội thoại
+
+- Lưu Brief theo ID người dùng trong PostgreSQL. Dùng ngưỡng 30 ngày theo đồng hồ đánh giá để đánh dấu tiêu chí cần xác nhận lại. Nguồn, thời điểm xác nhận và version phục vụ hiển thị và tránh ghi đè đồng thời.
+- Giữ thứ tự ID và lựa chọn trong từng hội thoại. Thay dataset vô hiệu hóa tham chiếu và mốc tìm. Lịch sử vẫn giữ snapshot đã lọc, nên phiên từ trước migration cần một lượt tìm mới trước khi dùng câu tham chiếu.
+- Tính tin mới theo ngày đăng trong dataset và mốc lượt tìm đủ tiêu chí. Gộp tin trùng đã xuất hiện trước mốc. Việc thay đổi giá trên cùng căn thuộc lần tìm thông thường.
+- Backend giữ quy tắc chuyển trạng thái, thứ tự hỏi và dữ liệu lựa chọn. AI Service soạn tóm tắt từ hợp đồng intent và kết quả rút gọn. Lịch xem và tin nhắn chỉ được chuẩn bị ở phase này.
+
+## Phase 4
+
+- Chạy LangGraph ở Backend để dùng hàm nghiệp vụ hiện có trong snapshot và giữ khóa BYOK trong cùng tiến trình. AI Service tiếp tục tóm tắt mock. Model bên ngoài chỉ chọn một thuộc tính nổi bật qua function calling, Backend kiểm tra và dựng văn bản.
+- Run và mã nhiệm vụ theo cookie giám khảo. Lưu log metadata từng phiên bản kế hoạch trong PostgreSQL. Mỗi probe, request và retry được cấp call_id. Khóa và cấu hình connection không lưu bền.
+- Ngân sách dựa trên giới hạn request, token đầu ra và usage thực tế. Nếu thiếu usage, ước lượng theo byte và đánh dấu estimated. Tính lại plan tối đa một lần khi Brief hoặc bộ tin thay đổi, ghi log cả bản cũ.
+- HTTP dùng cho provider cục bộ, HTTPS cho provider bên ngoài. Không theo redirect. Test bằng provider cục bộ giả lập đủ trường hợp usage, retry, redirect, tool sai và thay đổi đầu vào.
+
+## Phase 5
+
+- Dùng lại bảng confirmations, bookings, outbound_messages và audit_logs. Hàm commit_action là cổng duy nhất ghi cam kết, đóng slot và sử dụng token trong một transaction. Token 32 byte, SHA-256, hạn 5 phút theo thời gian thật.
+- Thẻ gửi và đặt lịch độc lập, có thể chỉnh căn/người nhận theo căn đã có trong phiên và giờ hoặc nội dung nháp. Chỉnh sửa thu hồi thẻ cũ rồi lưu thẻ mới. Token được phát ngay khi người dùng xác nhận, không ghi secret vào chat hoặc plan.
+- Tạm dừng bằng pending_question, card và snapshot plan PostgreSQL. Lượt trả lời có resumes để truy dấu, node commit chạy trong transaction rồi cập nhật checkpoint nghiệp vụ. Backend restart vẫn đọc được thẻ của phiên.
+- Booking và gửi tin là mô phỏng trong database. Thương lượng và đặt cọc mô tả ở kiến trúc. Kiểm thử xác nhận, tranh lịch đồng thời và reload trên project tách biệt.

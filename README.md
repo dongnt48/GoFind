@@ -1,6 +1,6 @@
 # GoFind AI · Trợ lý tìm nhà
 
-GoFind chạy hội thoại mô phỏng bằng TypeScript, tìm kiếm và so sánh tin đăng từ PostgreSQL, hỗ trợ nạp thêm hoặc thay thế dataset, chuyển vai và đặt đồng hồ đánh giá. Chưa cần nhập API key. Phần đặt lịch và gửi tin cho chủ nhà được triển khai ở các phase sau.
+GoFind chạy hội thoại mô phỏng bằng TypeScript, tìm kiếm và so sánh tin đăng từ PostgreSQL, hỗ trợ nạp thêm hoặc thay thế dataset, chuyển vai và đặt đồng hồ đánh giá. Chưa cần nhập API key. Hỗ trợ xác nhận đặt lịch và gửi tin mô phỏng cho chủ nhà.
 
 ## Chạy trên máy có Docker Compose
 
@@ -14,14 +14,14 @@ Chờ các dịch vụ khởi động, sau đó mở **http://localhost:3100**. 
 
 ## Thử trong trình duyệt
 
-Thanh điều hướng có Trợ lý AI tại `/`, Data tại `/listings` và Cấu hình thời gian tại `/evaluation/clock`. Có thể chuyển qua lại mà vẫn giữ cuộc trò chuyện đang mở trong cùng phiên trình duyệt.
+Thanh điều hướng có Trợ lý AI tại `/`, Search Brief tại `/search-brief`, Data tại `/listings`, Kế hoạch và model tại `/evaluation/plans` và Cấu hình thời gian tại `/evaluation/clock`. Có thể chuyển qua lại mà vẫn giữ cuộc trò chuyện đang mở trong cùng phiên trình duyệt.
 
 1. Bấm gợi ý hoặc nhập “Mình muốn thuê căn hộ ở Bình Thạnh”.
 2. Gửi thêm “Dưới 12 triệu” và kiểm tra trợ lý nhắc đúng khu vực.
 3. Tải lại trang. Hai lượt chat vẫn nằm trong cùng hội thoại.
 4. Chọn **Phiên mới** trong cột bên trái, rồi chọn lại cuộc trò chuyện cũ trong **Lịch sử trò chuyện**. Trên điện thoại, bấm **Lịch sử** để mở cột này.
 
-Các lựa chọn nhập nhanh giúp soạn câu hỏi. Bộ dữ liệu mẫu có sẵn trong thư mục data. Nhập dữ liệu trước để xem kết quả tìm nhà thực tế trong chế độ mock. Search Brief xuyên phiên sẽ được tích hợp theo kế hoạch. Chỉ dùng dữ liệu giả. Cookie định danh trình duyệt có thời hạn 30 ngày. Guest và renter có lịch sử riêng theo trình duyệt; mỗi owner có lịch sử riêng theo ID chủ nhà trong dataset. Khi đổi người dùng ở header, trang chat mở phiên mà người dùng đó đã mở gần nhất trong tab, nếu có. Các phiên trước khi bổ sung phân tách user vẫn thuộc danh tính renter ban đầu.
+Các lựa chọn nhập nhanh giúp soạn câu hỏi. Bộ dữ liệu mẫu có sẵn trong thư mục data. Nhập dữ liệu trước để xem kết quả tìm nhà thực tế trong chế độ mock. Mở **Search Brief** trên header để xem, sửa hoặc xóa từng tiêu chí đã nhớ. **Phiên mới** giữ Brief của người đang chọn. Chỉ dùng dữ liệu giả. Cookie định danh trình duyệt có thời hạn 30 ngày. Guest và renter có lịch sử riêng theo trình duyệt; mỗi owner có lịch sử riêng theo ID chủ nhà trong dataset. Khi đổi người dùng ở header, trang chat mở phiên mà người dùng đó đã mở gần nhất trong tab, nếu có. Các phiên trước khi bổ sung phân tách user vẫn thuộc danh tính renter ban đầu.
 
 ## Kiểm tra
 
@@ -36,7 +36,7 @@ Script dùng shell POSIX và Node trong container. Trên máy có Node.js 24, c�
 
 ## Dừng
 
-Dùng `docker compose down` để dừng và giữ volume. PostgreSQL áp dụng migration 001 khi tạo volume trống lần đầu. Service database-migration chạy migration 002 đến 005 để bổ sung quyền nhập dữ liệu, hàm thay thế dataset, trường lưu kết quả tìm kiếm và một owner cố định. Khi phát triển, dùng tên project Compose riêng để thử với volume mới.
+Dùng `docker compose down` để dừng và giữ volume. PostgreSQL áp dụng migration 001 khi tạo volume trống lần đầu. Service database-migration chạy migration 002 đến 008 để bổ sung quyền nhập dữ liệu, hàm thay thế dataset, trường lưu kết quả tìm kiếm, một owner cố định, bộ nhớ chat, nhật ký thực thi và cổng xác nhận. Khi phát triển, dùng tên project Compose riêng để thử với volume mới.
 
 ## Thư mục
 
@@ -136,7 +136,7 @@ Các test tạo bản ghi giả. Nên dùng project Compose thử riêng.
 4. Kết quả hiển thị thẻ căn phù hợp, giá thuê, diện tích, chính sách thú cưng, khoảng cách đường thẳng ước tính và lịch còn trống ngày 19/12/2026. Tải lại hội thoại để xem kết quả đã lưu.
 5. Thử đổi thời điểm sang ngày 19/12 hoặc thay địa điểm mốc chưa có trong file. Giá cập nhật ngày 18/11 từ đúng 30 ngày chuyển thành giá cũ; mốc không có dữ liệu sẽ được báo rõ.
 
-Backend chuẩn hóa tiền và ngày, lọc tin active, gộp tin cùng căn và xếp hạng bằng code. AI Service nhận tiêu chí và tổng số kết quả. Cơ chế mock hỗ trợ những cách diễn đạt phổ biến; hiểu ngôn ngữ tự nhiên rộng hơn, Search Brief và xử lý mâu thuẫn nằm trong các phase tiếp theo.
+Backend chuẩn hóa tiền và ngày, lọc tin active, gộp tin cùng căn và xếp hạng bằng code. AI Service nhận tiêu chí và tổng số kết quả. Cơ chế mock hỗ trợ những cách diễn đạt phổ biến; Search Brief giữ các tiêu chí đã biết và chat hỏi lại khi có mâu thuẫn.
 
 Kiểm tra Phase 2 trên Compose project riêng vì bộ test có thao tác thay thế dataset:
 
@@ -149,3 +149,24 @@ COMPOSE_PROJECT_NAME=gofind-phase2-test docker compose down
 ```
 
 Lệnh kiểm tra HTTP dùng Node.js 24 trên máy phát triển. Khi chạy thử bằng Docker, ứng dụng và giao diện chỉ cần các container.
+
+## Bộ nhớ và làm rõ (DEV-08–10)
+
+- Tìm một lượt đầy đủ, sau đó gửi “Căn thứ 2 đi” để chọn theo thứ tự thẻ tìm kiếm.
+- Bấm **Phiên mới** và hỏi “Có căn nào mới không?” để dùng lại Brief và mốc tìm kiếm của người hiện tại.
+- Thử tìm với ngân sách 15 triệu sau khi đã xác nhận 12 triệu. Chọn giữ hoặc đổi trong chat, hoặc mở **Search Brief** để sửa trực tiếp.
+- Chat có thể tra lịch trống và soạn nháp. Các hành động đặt lịch và gửi tin thuộc phase cam kết.
+
+Xem [kịch bản kiểm thử từng task Phase 3](documentation/phase-three-tests.md) để có dữ liệu, thao tác và kết quả mong đợi.
+
+## Kế hoạch và model (Phase 4)
+
+Trên header, chọn **Kế hoạch và model**. Cài đặt URL gốc tương thích Chat Completions, model, khóa và mã nhiệm vụ. Ví dụ với model chạy trên máy host, URL có thể là `http://host.docker.internal:11434/v1` nếu provider lắng nghe trên địa chỉ Docker truy cập được. Bấm Lưu cấu hình rồi Kiểm tra kết nối. Nút Xóa khóa trở về mock. Sau mỗi lượt chat, bấm **Xem kế hoạch** để xem bước, ngân sách, trạng thái và nhật ký. Có thể xuất JSON từng lần đánh giá.
+
+[Kịch bản test 21 task Phase 4](documentation/phase-four-tests.md) có lệnh chạy provider thử cục bộ và từng kết quả mong đợi. Kiểm thử với nhà cung cấp thật cần cấu hình do giám khảo nhập.
+
+## Đặt lịch và gửi tin (Phase 5)
+
+Gửi một câu tìm có yêu cầu đặt lịch và soạn nháp, chọn giờ từ các lựa chọn còn trống. Chat hiển thị thẻ đặt lịch và thẻ gửi tin. Kiểm tra căn, người nhận, thời gian/nội dung. Dùng **Sửa thẻ** để đổi tham số, **Lưu thay đổi** rồi xác nhận riêng từng hành động. Có thể hủy trước khi xác nhận. Kết quả lưu bền trong PostgreSQL, lịch đã đặt được loại khỏi lựa chọn giờ còn trống. Việc gửi tin tạo bản ghi mô phỏng nội bộ.
+
+[Kịch bản test 11 task Phase 5](documentation/phase-five-tests.md) gồm các bước test UI, token hết hạn, chỉnh thẻ, replay và hai người tranh giờ.

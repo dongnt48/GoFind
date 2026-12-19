@@ -89,7 +89,9 @@ Nhập bộ tin bất kỳ, tìm đúng nhà và chỉ trả số điện thoạ
 | DEV-07.05 | FE + BE | **✅ Xếp hạng và so sánh trên thẻ** | Chọn các căn phù hợp nhất, so sánh khoảng cách đến mốc yêu cầu và hiển thị thẻ tin trong chat. | Hiện lý do chọn, giá, diện tích, khoảng cách ước tính. Khi chỉ có hai căn phù hợp thì không bịa căn thứ ba. |
 | DEV-07.06 | Nghiệm thu | **✅ Chốt phase 2 · Tìm nhà đúng quyền** | Hệ thống phải chạy với dữ liệu do giám khảo nạp, nhận diện tin trùng, giá cũ và bảo vệ số điện thoại theo vai. | Dùng file khác để kiểm tra cả hai cách nạp. Đổi vai trên cùng tin và xem phản hồi mạng. Kiểm tra lại thứ tự sau lọc. |
 
-## P3 · Bộ nhớ và hội thoại · 70 phút
+## P3 · Bộ nhớ và hội thoại · Đã chốt 14/14
+
+Xem [kịch bản kiểm thử Phase 3](phase-three-tests.md) để chạy lại API và đối chiếu từng task trên giao diện.
 
 Hiểu tham chiếu, nhớ qua phiên và chỉ hỏi phần chưa rõ.
 
@@ -110,7 +112,9 @@ Hiểu tham chiếu, nhớ qua phiên và chỉ hỏi phần chưa rõ.
 | DEV-10.06 | Tài liệu | Ghi quy tắc nhớ và hỏi vào kiến trúc | Giải thích cách xử lý năm loại chưa rõ, ưu tiên câu hỏi, ma trận rủi ro và độ chắc, cách chuẩn hóa tiền và ngày. | Có ví dụ hai câu ngắn, quy tắc xung đột, 5 dạng chưa rõ, lý do ưu tiên, nguồn nút, ma trận rủi ro × độ chắc và module tiền, ngày. |
 | DEV-10.07 | Nghiệm thu | **Chốt phase 3 · Hội thoại qua phiên** | Nhớ nhu cầu qua nhiều lượt và phiên, xử lý câu tham chiếu ngắn và chỉ hỏi khi còn thiếu, mơ hồ hoặc mâu thuẫn. | Tìm, chọn căn thứ hai, mở phiên mới, tìm tin mới và đưa ngân sách mâu thuẫn. So sánh Brief trước và sau. |
 
-## P4 · Kế hoạch và token · 105 phút
+## P4 · Kế hoạch và token · Đã triển khai 21/21
+
+Đối chiếu [kịch bản Phase 4](phase-four-tests.md). Test tự động dùng provider cục bộ.
 
 Sinh DAG thực thi được, dùng model giám khảo và đối soát từng lần gọi.
 
@@ -138,7 +142,9 @@ Sinh DAG thực thi được, dùng model giám khảo và đối soát từng l
 | DEV-14.04 | Tài liệu | Ghi chiến lược tiết kiệm token | Ước lượng mức tiết kiệm ở từng lớp, nêu đánh đổi và ngưỡng bảo vệ chất lượng. | Mỗi lớp có ước lượng, cơ sở, đánh đổi, ngưỡng bảo vệ chất lượng. So cùng model và chỉ so khi hoàn thành yêu cầu. |
 | DEV-14.05 | Nghiệm thu | **Chốt phase 4 · Đối soát toàn bộ lần gọi** | Nhật ký phải khớp mọi lần gọi model. Chỉ so mức sử dụng token khi nhiệm vụ đạt chất lượng. | Dùng provider thử có retry rồi đổi yêu cầu. Kiểm tra plan thay đổi, đếm request khớp log và tổng UI khớp file JSON. |
 
-## P5 · Lịch hẹn và tin nhắn · 90 phút
+## P5 · Lịch hẹn và tin nhắn · Đã triển khai 11/11
+
+Đối chiếu [kịch bản Phase 5](phase-five-tests.md).
 
 Chuẩn bị trước, chỉ cam kết đúng nội dung đã xác nhận và lưu audit.
 

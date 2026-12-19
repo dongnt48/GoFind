@@ -2,7 +2,7 @@
 
 Mỗi phase kết thúc bằng một kịch bản chạy thử. [Bảng đối chiếu 88 việc nhỏ](implementation-tracker.md) liên kết từng việc với yêu cầu trong đề. Cập nhật trạng thái và bằng chứng trong [bảng Excel](implementation-tracker.xlsx). Một nhóm DEV dưới đây hoàn thành khi đã chốt các việc nhỏ cùng mã. Mã DEV dùng để quản lý công việc phát triển, tách riêng với mã đánh giá T1, T2 của giám khảo.
 
-**Đã nghiệm thu Phase 1 và Phase 2 (28/88 việc).** Docker Compose chạy trên volume mới và volume cũ. Chat mô phỏng lưu lịch sử và thẻ kết quả; nhập dataset, quyền xem số điện thoại, đồng hồ Việt Nam, tìm và xếp hạng đều đã kiểm tra. Tiếp theo là DEV-08 · Quản lý Search Brief.
+**Đã triển khai Phase 1 đến Phase 5 (74/88 việc).** Docker Compose chạy trên volume mới và volume cũ. Phase 3 đã kiểm tra Search Brief theo user, hội thoại qua phiên và câu hỏi làm rõ. Kết quả mong đợi và cách chạy nằm trong [kịch bản Phase 3](phase-three-tests.md) và [kịch bản Phase 4](phase-four-tests.md). Phase 4 đã thử nghiệm với provider cục bộ. Phase 5 có [kịch bản test riêng](phase-five-tests.md).
 
 | Phase | Thời gian tính từ lúc bắt đầu | Ngân sách | Kết quả cần trình diễn |
 |---|---|---:|---|
@@ -40,9 +40,9 @@ Mỗi phase kết thúc bằng một kịch bản chạy thử. [Bảng đối c
 
 | Việc | Phụ thuộc | Phạm vi | Tiêu chí hoàn thành |
 |---|---|---|---|
-| [ ] DEV-08 · Quản lý Search Brief | DEV-06 | Backend, Frontend | Xem, sửa, xóa từng tiêu chí. Code kiểm soát bốn trạng thái, nguồn, thời điểm và version. Suy luận không tự chuyển thành xác nhận. |
-| [ ] DEV-09 · Phiên mới và tham chiếu | DEV-07, DEV-08 | Backend, Frontend | “Căn thứ 2” trả đúng ID theo thứ tự thẻ. Phiên mới giữ Brief, bỏ tham chiếu cũ. “Có căn nào mới?” dùng mốc tìm kiếm trước. |
-| [ ] DEV-10 · Hiểu yêu cầu và chọn câu hỏi | DEV-09 | AI Service, Backend, Frontend | Dùng chung schema intent cho parser và mock. Phát hiện thiếu tiêu chí, tham chiếu, giá trị, ý định mơ hồ và mâu thuẫn. Làm trước phần an toàn, hỏi tối đa một câu với lựa chọn từ dữ liệu, hiển thị giả định có thể sửa. |
+| [x] DEV-08 · Quản lý Search Brief | DEV-06 | Backend, Frontend | Xem, sửa, xóa từng tiêu chí. Code kiểm soát bốn trạng thái, nguồn, thời điểm và version. Suy luận không tự chuyển thành xác nhận. |
+| [x] DEV-09 · Phiên mới và tham chiếu | DEV-07, DEV-08 | Backend, Frontend | “Căn thứ 2” trả đúng ID theo thứ tự thẻ. Phiên mới giữ Brief, bỏ tham chiếu cũ. “Có căn nào mới?” dùng mốc tìm kiếm trước. |
+| [x] DEV-10 · Hiểu yêu cầu và chọn câu hỏi | DEV-09 | AI Service, Backend, Frontend | Dùng chung schema intent cho parser và mock. Phát hiện thiếu tiêu chí, tham chiếu, giá trị, ý định mơ hồ và mâu thuẫn. Làm trước phần an toàn, hỏi tối đa một câu với lựa chọn từ dữ liệu, hiển thị giả định có thể sửa. |
 
 **Demo** — Tìm nhà, chọn căn thứ hai, mở phiên mới, nạp thêm tin rồi hỏi căn mới. Đưa ra hai mức ngân sách mâu thuẫn để kiểm tra cả hai được hiển thị và giá trị cũ chưa bị ghi đè.
 
@@ -50,10 +50,10 @@ Mỗi phase kết thúc bằng một kịch bản chạy thử. [Bảng đối c
 
 | Việc | Phụ thuộc | Phạm vi | Tiêu chí hoàn thành |
 |---|---|---|---|
-| [ ] DEV-11 · Cấu hình model và nhật ký từng lần gọi | DEV-03 | AI Service, Backend, Frontend | Nhập base URL, model, key dạng che, test và xóa khóa. Khóa ở RAM, chỉ chuyển tới đích đã cấu hình qua luồng tin cậy. Ghi mọi lần gọi, kể cả test và retry, dưới mã nhiệm vụ đang chọn. Tắt retry ngầm hoặc đo được từng lần thử. |
-| [ ] DEV-12 · Sinh DAG theo intent | DEV-10 | AI Service | Tạo plan JSON theo yêu cầu thực, đủ trường từng bước theo đề. Kiểm tra vòng lặp, dependency, tool, schema, điều kiện hoàn tất và ngân sách tổng. Đổi câu hỏi phải thay đổi tập bước phù hợp. |
-| [ ] DEV-13 · Chạy DAG bằng LangGraph.js | DEV-11, DEV-12 | AI Service, Backend | Cho phép chạy bước độc lập song song, đồng bộ đúng chỗ. Chỉ gọi model khi cần. Kiểm tra output, giới hạn retry, dừng khi thiếu ngân sách, tạo phiên bản mới khi đổi tiêu chí. |
-| [ ] DEV-14 · Hiển thị và xuất báo cáo | DEV-13 | Cả ba ứng dụng | Xem plan, trạng thái từng bước và token dùng/ngân sách. Nhóm theo task, turn, module. Export JSON đủ trường, tính cả retry, không cộng cached hai lần, đánh dấu estimated nếu thiếu usage. Task 0 call vẫn xuất hiện. |
+| [x] DEV-11 · Cấu hình model và nhật ký từng lần gọi | DEV-03 | AI Service, Backend, Frontend | Nhập base URL, model, key dạng che, test và xóa khóa. Khóa ở RAM, chỉ chuyển tới đích đã cấu hình qua luồng tin cậy. Ghi mọi lần gọi, kể cả test và retry, dưới mã nhiệm vụ đang chọn. Tắt retry ngầm hoặc đo được từng lần thử. |
+| [x] DEV-12 · Sinh DAG theo intent | DEV-10 | AI Service | Tạo plan JSON theo yêu cầu thực, đủ trường từng bước theo đề. Kiểm tra vòng lặp, dependency, tool, schema, điều kiện hoàn tất và ngân sách tổng. Đổi câu hỏi phải thay đổi tập bước phù hợp. |
+| [x] DEV-13 · Chạy DAG bằng LangGraph.js | DEV-11, DEV-12 | AI Service, Backend | Cho phép chạy bước độc lập song song, đồng bộ đúng chỗ. Chỉ gọi model khi cần. Kiểm tra output, giới hạn retry, dừng khi thiếu ngân sách, tạo phiên bản mới khi đổi tiêu chí. |
+| [x] DEV-14 · Hiển thị và xuất báo cáo | DEV-13 | Cả ba ứng dụng | Xem plan, trạng thái từng bước và token dùng/ngân sách. Nhóm theo task, turn, module. Export JSON đủ trường, tính cả retry, không cộng cached hai lần, đánh dấu estimated nếu thiếu usage. Task 0 call vẫn xuất hiện. |
 
 **Demo** — Chạy câu tìm và so sánh nhiều căn. Đổi tiêu chí và kiểm tra phiên bản kế hoạch. Đối chiếu nhật ký với số request provider nhận. Nếu chưa có key, dùng provider giả lập tương thích Chat Completions để thử cả lỗi và retry, ghi rõ nguồn số liệu.
 
@@ -61,9 +61,9 @@ Mỗi phase kết thúc bằng một kịch bản chạy thử. [Bảng đối c
 
 | Việc | Phụ thuộc | Phạm vi | Tiêu chí hoàn thành |
 |---|---|---|---|
-| [ ] DEV-15 · Lấy lịch và soạn nháp | DEV-07, DEV-13 | AI Service, Backend, Frontend | Lấy lịch thật và chuẩn bị tin nhắn trước khi hỏi giờ. Tạm dừng rồi tiếp tục đúng workflow bằng checkpoint PostgreSQL. Chưa có booking hoặc tin gửi. |
-| [ ] DEV-16 · Thẻ xác nhận và giao dịch | DEV-05, DEV-15 | Cả ba ứng dụng | Thẻ hiện đủ tham số. Sửa thẻ thu hồi token cũ. Backend kiểm tra actor, hash, hạn dùng và lịch trống rồi gọi commit_action. Đặt lịch và gửi tin có xác nhận độc lập. Mỗi thành công ghi audit. |
-| [ ] DEV-17 · Test qua API và xử lý xung đột | DEV-16 | Backend, AI Service | Chặn token thiếu, sai người, hết hạn, bị sửa, đã dùng và câu lệnh chat bỏ qua xác nhận. Hai người chọn cùng slot chỉ một người thành công. Người còn lại được chọn giờ mới. |
+| [x] DEV-15 · Lấy lịch và soạn nháp | DEV-07, DEV-13 | AI Service, Backend, Frontend | Lấy lịch thật và chuẩn bị tin nhắn trước khi hỏi giờ. Tạm dừng rồi tiếp tục đúng workflow bằng checkpoint PostgreSQL. Chưa có booking hoặc tin gửi. |
+| [x] DEV-16 · Thẻ xác nhận và giao dịch | DEV-05, DEV-15 | Cả ba ứng dụng | Thẻ hiện đủ tham số. Sửa thẻ thu hồi token cũ. Backend kiểm tra actor, hash, hạn dùng và lịch trống rồi gọi commit_action. Đặt lịch và gửi tin có xác nhận độc lập. Mỗi thành công ghi audit. |
+| [x] DEV-17 · Test qua API và xử lý xung đột | DEV-16 | Backend, AI Service | Chặn token thiếu, sai người, hết hạn, bị sửa, đã dùng và câu lệnh chat bỏ qua xác nhận. Hai người chọn cùng slot chỉ một người thành công. Người còn lại được chọn giờ mới. |
 
 **Demo** — Sửa lịch 9 giờ sang 15 giờ, thử token cũ rồi xác nhận thẻ mới hai lần. Database có đúng một booking lúc 15 giờ, một audit thành công và không có tin gửi nếu người dùng chỉ yêu cầu soạn nháp.
 
