@@ -1,0 +1,23 @@
+.brief-shell { background: #f6f8f5; }
+.brief-page { width: min(850px, 92%); gap: 14px; padding: 28px 0 44px; flex: 0 0 auto; }
+.brief-back { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: var(--primary); font-size: 13px; }
+.brief-page > p, .brief-meta { color: #526462; font-size: 13px; }
+.brief-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.brief-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: white; }
+.brief-card-title, .brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.brief-card-title { justify-content: space-between; }
+.brief-card-title h2 { font-weight: 600; }
+.brief-card label { display: grid; gap: 4px; font-size: 13px; }
+.brief-card input:not([type='checkbox']), .brief-card select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; }
+.brief-card .brief-budget-mode { display: flex; align-items: center; gap: 6px; }
+.brief-actions { margin-top: auto; }
+.brief-actions button { padding: 6px 10px; font-size: 13px; }
+.brief-actions button:disabled { opacity: 0.45; }
+.brief-save { background: var(--primary); color: white; }
+.brief-delete { border: 1px solid var(--line); }
+.brief-status { border-radius: 16px; padding: 3px 8px; font-size: 11px; background: #edf2ee; }
+.brief-status.confirmed { background: #dcf3e7; color: #14634c; }
+.brief-status.stale, .brief-status.inferred { background: #fff2d6; color: #72501d; }
+@media (max-width: 610px) {
+  .brief-grid { grid-template-columns: minmax(0, 1fr); }
+}

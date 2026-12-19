@@ -1,0 +1,23 @@
+{
+  "places": [],
+  "listings": [
+    {
+      "id": "P3-C",
+      "title": "Căn C mới",
+      "area": "Bình Thạnh",
+      "address_hint": "Căn C52",
+      "lat": 10.82,
+      "lng": 106.72,
+      "price_vnd": 11000000,
+      "price_updated_at": "2026-12-20",
+      "bedrooms": 2,
+      "size_m2": 68,
+      "pet_policy": "cat_ok",
+      "description": "Căn mới hai phòng ngủ",
+      "contact": { "owner_id": "U002", "name": "Chủ nhà", "phone": "0901234567" },
+      "viewing_slots": [],
+      "posted_at": "2026-12-20T08:00:00+07:00",
+      "status": "active"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { parseDataset } from './dataset.schema';
 import type { ViewerIdentity } from '../evaluation/identity.service';
 import { OWNER } from '../evaluation/owners';
-import { rankListings, searchCriteria, searchSelect } from '../search/search';
+import { matchesPet, rankListings, searchSelect, type SearchCriteria } from '../search/search';
 import {
   listingDetailRecord,
   listingDetailSelect,
@@ -35,24 +35,50 @@ export class DatasetService {
     });
   }
 
-  async search(messages: string[], now: Date) {
-    return this.db.$transaction(async (tx) => {
-      const [areas, places] = await Promise.all([
-        tx.listing.findMany({ distinct: ['area'], select: { area: true } }),
-        tx.place.findMany({ select: { name: true, aliases: true, lat: true, lng: true } }),
-      ]);
-      const criteria = searchCriteria(messages, areas.map(({ area }) => area), places, now);
-      if (!criteria) return undefined;
-      const rows = await tx.listing.findMany({
-        where: {
-          status: 'active',
-          ...(criteria.areas.length && { area: { in: criteria.areas } }),
-          ...(criteria.bedrooms !== null && { bedrooms: criteria.bedrooms }),
-        },
-        select: searchSelect,
-      });
-      return rankListings(rows, criteria, now);
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  async searchOptions(db: Prisma.TransactionClient) {
+    const [listings, places] = await Promise.all([
+      db.listing.findMany({ where: { status: 'active' }, distinct: ['area'], select: { area: true }, orderBy: { area: 'asc' } }),
+      db.place.findMany({ select: { name: true, aliases: true, lat: true, lng: true } }),
+    ]);
+    return { areas: listings.map(({ area }) => area), places };
+  }
+
+  async search(db: Prisma.TransactionClient, criteria: SearchCriteria, now: Date, newerThan?: Date) {
+    const rows = await db.listing.findMany({
+      where: {
+        status: 'active',
+        ...(criteria.areas.length && { area: { in: criteria.areas } }),
+        ...(criteria.bedrooms !== null && { bedrooms: criteria.bedrooms }),
+      },
+      select: searchSelect,
+    });
+    return rankListings(rows, criteria, now, newerThan);
+  }
+
+  activeListings(db: Prisma.TransactionClient, ids: string[]) {
+    return db.listing.findMany({
+      where: { id: { in: ids }, status: 'active' },
+      select: { ...listingListSelect, viewingSlots: searchSelect.viewingSlots },
+    });
+  }
+
+  async searchChoices(db: Prisma.TransactionClient, criteria: SearchCriteria) {
+    const rows = await db.listing.findMany({
+      where: {
+        status: 'active',
+        ...(criteria.areas.length && { area: { in: criteria.areas } }),
+        ...(criteria.bedrooms !== null && { bedrooms: criteria.bedrooms }),
+      },
+      distinct: ['bedrooms', 'priceVnd', 'petPolicy'],
+      select: { bedrooms: true, priceVnd: true, petPolicy: true },
+      orderBy: [{ priceVnd: 'asc' }, { bedrooms: 'asc' }],
+    });
+    const petMatches = rows.filter(({ petPolicy }) => matchesPet(petPolicy, criteria.pet));
+    const eligible = petMatches.filter((row) => !criteria.budget || (criteria.budget.inclusive ? Number(row.priceVnd) <= criteria.budget.value : Number(row.priceVnd) < criteria.budget.value));
+    return {
+      budgets: [...new Set(petMatches.map(({ priceVnd }) => Number(priceVnd)))].slice(0, 4),
+      bedrooms: [...new Set(eligible.map(({ bedrooms }) => bedrooms))].sort((a, b) => a - b).slice(0, 5),
+    };
   }
 
   async listRecords(kind: 'listings' | 'places', page: number, viewer?: ViewerIdentity) {
@@ -152,6 +178,7 @@ export class DatasetService {
           const removed = replace ? await this.counts(tx) : undefined;
           if (replace) {
             await tx.$queryRaw`SELECT business.clear_dataset()::text`;
+            await tx.catalogueRevision.update({ where: { singleton: true }, data: { version: { increment: 1 } } });
           }
 
           const insertedPlaces = await tx.place.createMany({ data: places, skipDuplicates: true });

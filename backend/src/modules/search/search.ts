@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { listingListSelect, listingRecord } from '../dataset/dataset-records';
 import { redact } from '../../privacy';
+import type { CriteriaValues } from '../memory/brief';
 import { calendarDayDifference, extractBudget, foldVietnamese, normalizeVietnameseDate, vietnamDate } from './normalization';
 
 export const searchSelect = {
@@ -12,15 +13,15 @@ export const searchSelect = {
   postedAt: true,
   viewingSlots: {
     where: { isOpen: true },
-    select: { startsAt: true },
+    select: { id: true, startsAt: true },
     orderBy: { startsAt: 'asc' as const },
   },
 } satisfies Prisma.ListingSelect;
 
 type SearchRow = Prisma.ListingGetPayload<{ select: typeof searchSelect }>;
 type Place = { name: string; aliases: string[]; lat: number; lng: number };
-type Pet = 'cat' | 'dog' | 'both' | 'any';
-type SearchCriteria = {
+export type Pet = 'cat' | 'dog' | 'both' | 'any';
+export type SearchCriteria = {
   areas: string[];
   budget: { value: number; inclusive: boolean } | null;
   bedrooms: number | null;
@@ -57,14 +58,16 @@ function splitDestination(text: string, places: Place[]) {
   return {
     // Prevent a destination such as Quận 1 from becoming a rental-area filter.
     searchText: text.slice(0, marker.index) + ' ' + text.slice(start + requested.length),
-    destination: requested ? { requested: redact(requested), place } : undefined,
+    destination: requested ? { requested: redact(requested).slice(0, 120), place } : undefined,
   };
 }
 
 function rooms(text: string) {
   const value = foldVietnamese(text);
   if (/\bstudio\b/.test(value)) return 0;
-  const match = value.match(/\b(\d+|mot|hai|ba|bon|nam)\s*(?:phong\s*ngu|pn)\b/);
+  const number = '(\\d+|mot|hai|ba|bon|nam)';
+  const match = value.match(new RegExp(`\\b${number}\\s*(?:phong\\s*ngu|pn)\\b`)) ??
+    value.match(new RegExp(`\\b(?:so\\s+phong(?:\\s+ngu)?|phong\\s+ngu)\\s+(?:thanh|la|con|len|xuong)\\s*${number}\\b`));
   if (!match) return undefined;
   const words: Record<string, number> = { mot: 1, hai: 2, ba: 3, bon: 4, nam: 5 };
   return words[match[1]] ?? Number(match[1]);
@@ -87,34 +90,32 @@ function unknownArea(text: string) {
   return area && !/^(đâu|gần đây|đó|này)$/iu.test(area) ? area : undefined;
 }
 
-export function searchCriteria(messages: string[], areas: string[], places: Place[], now: Date): SearchCriteria | undefined {
-  const parts = messages.map((text) => {
-    const { searchText, destination } = splitDestination(text, places);
-    const knownAreas = areaMatches(searchText, areas);
-    const otherArea = knownAreas.length ? undefined : unknownArea(searchText);
-    const folded = foldVietnamese(text);
-    const limit = folded.match(/\btop\s*(\d{1,2})\b/) ??
-      folded.match(/\b(?:chon|tim|goi y|so sanh|liet ke)(?:\s+cho (?:minh|toi))?\s+(\d{1,2})\s*(?:can|nha)\b/);
-    return {
-      areas: knownAreas.length ? knownAreas : otherArea ? [otherArea] : undefined,
-      budget: extractBudget(searchText),
-      bedrooms: rooms(searchText),
-      pet: petPreference(searchText),
-      destination,
-      viewingDate: normalizeVietnameseDate(text, now),
-      limit: limit ? Math.max(1, Math.min(10, Number(limit[1]))) : undefined,
-    };
-  });
-  const current = parts[0];
-  const wantsSearch = /\b(?:tim|thue|can ho|goi y|so sanh|can nao|top)\b/.test(foldVietnamese(messages[0])) ||
-    current.areas || current.budget || current.bedrooms !== undefined || current.pet !== undefined || current.destination;
-  if (!wantsSearch) return undefined;
-  const latest = <K extends keyof typeof current>(field: K) => parts.find((part) => part[field] !== undefined)?.[field];
+export function parseSearch(text: string, areas: string[], places: Place[], now: Date) {
+  const { searchText, destination } = splitDestination(text, places);
+  const knownAreas = areaMatches(searchText, areas);
+  const otherArea = knownAreas.length ? undefined : unknownArea(searchText);
+  const folded = foldVietnamese(searchText);
+  const limit = folded.match(/\btop\s*(\d{1,2})\b/) ??
+    folded.match(/\b(?:chon|tim|goi y|so sanh|liet ke)(?:\s+cho (?:minh|toi))?\s+(\d{1,2})\s*(?:can|nha)\b/);
+  const ordinalPattern = /\bcan\s+thu\s*(\d+|nhat|mot|hai|ba|tu|bon|nam|sau|bay|tam|chin|muoi)\b/;
+  const ordinal = ordinalPattern.exec(foldVietnamese(text));
+  const ordinalNames: Record<string, number> = { nhat: 1, mot: 1, hai: 2, ba: 3, tu: 4, bon: 4, nam: 5, sau: 6, bay: 7, tam: 8, chin: 9, muoi: 10 };
+  const bedrooms = rooms(searchText);
+  const pet = petPreference(searchText);
+  const criteria: Partial<CriteriaValues> = {
+    areas: knownAreas.length ? knownAreas : otherArea ? [otherArea] : undefined,
+    budget: extractBudget(searchText),
+    bedrooms: bedrooms !== undefined && bedrooms <= 100 ? bedrooms : undefined,
+    pet: pet === null ? 'none' : pet,
+  };
   return {
-    areas: latest('areas') ?? [], budget: latest('budget') ?? null,
-    bedrooms: latest('bedrooms') ?? null, pet: latest('pet') ?? null,
-    destination: latest('destination') ?? null, viewingDate: latest('viewingDate') ?? null,
-    limit: latest('limit') ?? 3,
+    criteria,
+    wantsSearch: /\b(?:tim|thue|can ho|goi y|so sanh|can nao|top)\b/.test(folded) ||
+      Object.values(criteria).some((value) => value !== undefined) || !!destination,
+    destination: destination ?? null,
+    viewingDate: normalizeVietnameseDate(foldVietnamese(text).replace(ordinalPattern, ''), now) ?? null,
+    referenceIndex: ordinal ? (ordinalNames[ordinal[1]] ?? Number(ordinal[1])) - 1 : undefined,
+    limit: limit ? Math.max(1, Math.min(10, Number(limit[1]))) : 3,
   };
 }
 
@@ -125,7 +126,7 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
   return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, hav)));
 }
 
-function matchesPet(policy: string, pet: Pet | null) {
+export function matchesPet(policy: string, pet: Pet | null) {
   if (!pet) return true;
   if (policy === 'all_ok') return true;
   return (pet === 'cat' && policy === 'cat_ok') || (pet === 'dog' && policy === 'dog_ok') ||
@@ -139,20 +140,23 @@ function duplicateKey(row: SearchRow) {
   return JSON.stringify([row.ownerId, normalized(row.area), row.lat, row.lng, row.bedrooms, Number(row.sizeM2), unit ?? address]);
 }
 
-export function rankListings(rows: SearchRow[], criteria: SearchCriteria, now: Date) {
+export function rankListings(rows: SearchRow[], criteria: SearchCriteria, now: Date, newerThan?: Date) {
   const groups = new Map<string, SearchRow>();
+  const existingGroups = new Set<string>();
   const newest = [...rows].sort((a, b) => b.priceUpdatedAt.getTime() - a.priceUpdatedAt.getTime() ||
     b.postedAt.getTime() - a.postedAt.getTime() || a.id.localeCompare(b.id));
   for (const row of newest) {
     const key = duplicateKey(row);
     if (!groups.has(key)) groups.set(key, row);
+    if (newerThan && row.postedAt <= newerThan) existingGroups.add(key);
   }
   const today = vietnamDate(now);
-  const allowed = [...groups.values()].filter((row) => {
+  const allowed = [...groups.entries()].filter(([key, row]) => {
+    if (newerThan && (existingGroups.has(key) || row.postedAt > now)) return false;
     const budget = criteria.budget;
     return (!budget || (budget.inclusive ? Number(row.priceVnd) <= budget.value : Number(row.priceVnd) < budget.value)) &&
       matchesPet(row.petPolicy, criteria.pet);
-  });
+  }).map(([, row]) => row);
   const place = criteria.destination?.place;
   const candidates = allowed.map((row) => {
     const priceStale = calendarDayDifference(row.priceUpdatedAt.toISOString().slice(0, 10), today) > 30;
