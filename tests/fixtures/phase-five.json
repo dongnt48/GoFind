@@ -1,0 +1,56 @@
+{
+  "places": [],
+  "listings": [
+    {
+      "id": "P3-A",
+      "title": "Căn A",
+      "area": "Bình Thạnh",
+      "address_hint": "Căn A31",
+      "lat": 10.8,
+      "lng": 106.7,
+      "price_vnd": 10000000,
+      "price_updated_at": "2026-12-18",
+      "bedrooms": 2,
+      "size_m2": 65,
+      "pet_policy": "cat_ok",
+      "description": "Căn hai phòng ngủ",
+      "contact": {
+        "owner_id": "U002",
+        "name": "Chủ nhà",
+        "phone": "0901234567"
+      },
+      "viewing_slots": [
+        "2026-12-19T09:00:00+07:00",
+        "2026-12-19T15:00:00+07:00",
+        "2026-12-20T10:00:00+07:00"
+      ],
+      "posted_at": "2026-12-17T08:00:00+07:00",
+      "status": "active"
+    },
+    {
+      "id": "P3-B",
+      "title": "Căn B",
+      "area": "Bình Thạnh",
+      "address_hint": "Căn B43",
+      "lat": 10.81,
+      "lng": 106.71,
+      "price_vnd": 11000000,
+      "price_updated_at": "2026-12-18",
+      "bedrooms": 2,
+      "size_m2": 70,
+      "pet_policy": "all_ok",
+      "description": "Căn hai phòng ngủ",
+      "contact": {
+        "owner_id": "U002",
+        "name": "Chủ nhà",
+        "phone": "0901234567"
+      },
+      "viewing_slots": [
+        "2026-12-19T09:00:00+07:00",
+        "2026-12-19T15:00:00+07:00"
+      ],
+      "posted_at": "2026-12-17T08:00:00+07:00",
+      "status": "active"
+    }
+  ]
+}

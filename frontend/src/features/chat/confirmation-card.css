@@ -1,0 +1,19 @@
+.confirmation-card { border: 1px solid #c8ded5; border-radius: 14px; background: #fff; padding: 16px; margin-top: 14px; color: #193638; overflow-wrap: anywhere; }
+.confirmation-heading { display:flex; align-items:center; gap:8px; flex-wrap:wrap; color:#126d59; }
+.confirmation-status { display:inline-flex; align-items:center; gap:4px; border-radius:12px; padding:4px 8px; font-size:11px; background:#fff3d8; color:#895b14; margin-left:auto; }
+.confirmation-status.used { background:#dcefe4; color:#136348; }
+.confirmation-status.revoked { background:#edf0ee; color:#566964; }
+.confirmation-card dl { display:grid; grid-template-columns: minmax(100px, 125px) 1fr; gap:8px 12px; margin:16px 0; font-size:13px; }
+.confirmation-card dt { color:#637772; }
+.confirmation-card dd { margin:0; }
+.confirmation-message { white-space:pre-wrap; }
+.confirmation-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.confirmation-actions button { display:inline-flex; align-items:center; gap:5px; border:1px solid #cbded6; border-radius:8px; padding:8px 12px; font-size:13px; cursor:pointer; color:#176e5e; }
+.confirmation-actions .primary { background:#137561; color:white; border-color:#137561; }
+.confirmation-actions button:disabled { opacity:.5; cursor:default; }
+.confirmation-fields { display:grid; gap:10px; margin-top:16px; }
+.confirmation-fields label { font-size:13px; display:grid; gap:6px; }
+.confirmation-fields select,.confirmation-fields textarea { border:1px solid #cbded6; padding:8px; border-radius:8px; width:100%; min-width:0; }
+.confirmation-card p { font-size:13px; margin:8px 0 0; }
+.confirmation-success { color:#136348; }
+@media(max-width:480px) { .confirmation-card dl { grid-template-columns: 1fr; gap:4px; } .confirmation-card dd { margin-bottom:8px; } .confirmation-status { margin-left:0; } }

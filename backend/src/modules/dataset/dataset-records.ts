@@ -25,7 +25,7 @@ export const listingDetailSelect = {
   contactName: true,
   contactPhone: true,
   postedAt: true,
-  viewingSlots: { select: { startsAt: true }, orderBy: { startsAt: 'asc' as const } },
+  viewingSlots: { where: { isOpen: true }, select: { startsAt: true }, orderBy: { startsAt: 'asc' as const } },
 } satisfies Prisma.ListingSelect;
 
 type ListingListRow = Prisma.ListingGetPayload<{ select: typeof listingListSelect }>;
