@@ -43,14 +43,23 @@ export class DatasetController {
 
   @Post('replace')
   @HttpCode(200)
-  replace(@Body() body: unknown, @Headers('x-confirm-replace') confirmed?: string) {
+  async replace(@Body() body: unknown, @Headers('x-confirm-replace') confirmed?: string) {
     if (confirmed !== 'true') throw new BadRequestException('Cần xác nhận thay thế dữ liệu.');
-    return this.datasets.replace(body);
+    const result = await this.datasets.replace(body);
+    if (result.valid) {
+      this.identity.pruneOwners(await this.datasets.ownerIds());
+    }
+    return result;
   }
 
   @Get('listings')
-  listings(@Query('page') page?: string) {
-    return this.datasets.listRecords('listings', this.pageNumber(page));
+  listings(
+    @Query('page') page: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const viewer = this.identity.current(browserUser(req, res));
+    return this.datasets.listRecords('listings', this.pageNumber(page), viewer, false);
   }
 
   @Get('places')

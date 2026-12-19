@@ -35,6 +35,35 @@ export class DatasetService {
     });
   }
 
+  async owners(): Promise<{ id: string; name: string }[]> {
+    return this.db.$transaction(
+      async (tx) => {
+        const fromListings = await tx.listing.findMany({
+          distinct: ['ownerId'],
+          orderBy: [{ ownerId: 'asc' }, { id: 'asc' }],
+          select: { ownerId: true, contactName: true },
+        });
+        if (fromListings.length > 0) {
+          return fromListings.map(({ ownerId, contactName }) => ({ id: ownerId, name: contactName }));
+        }
+        const fallback = await tx.user.findMany({
+          where: { role: 'owner' },
+          orderBy: { id: 'asc' },
+          select: { id: true, displayName: true },
+        });
+        return fallback.length > 0
+          ? fallback.map(({ id, displayName }) => ({ id, name: displayName }))
+          : [OWNER];
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  async ownerIds(): Promise<Set<string>> {
+    const list = await this.owners();
+    return new Set(list.map(({ id }) => id));
+  }
+
   async searchOptions(db: Prisma.TransactionClient) {
     const [listings, places] = await Promise.all([
       db.listing.findMany({ where: { status: 'active' }, distinct: ['area'], select: { area: true }, orderBy: { area: 'asc' } }),
@@ -81,24 +110,29 @@ export class DatasetService {
     };
   }
 
-  async listRecords(kind: 'listings' | 'places', page: number, viewer?: ViewerIdentity) {
+  async listRecords(kind: 'listings' | 'places', page: number, viewer?: ViewerIdentity, filterByViewer = !!viewer) {
     const pageSize = 20;
     const offset = (page - 1) * pageSize;
+    const activeViewer: ViewerIdentity = viewer ?? { role: 'renter', owner_id: null };
     return this.db.$transaction(
       async (tx) => {
         if (kind === 'listings') {
-          const where = viewer?.role === 'owner' ? { ownerId: viewer.owner_id } : viewer ? { status: 'active' } : {};
+          const where = filterByViewer
+            ? activeViewer.role === 'owner'
+              ? { ownerId: activeViewer.owner_id }
+              : { status: 'active' }
+            : {};
           const [rows, total] = await Promise.all([
             tx.listing.findMany({
               where,
               orderBy: { id: 'asc' },
               skip: offset,
               take: pageSize,
-              select: listingListSelect,
+              select: listingDetailSelect,
             }),
             tx.listing.count({ where }),
           ]);
-          return { items: rows.map(listingRecord), total, page, pageSize };
+          return { items: rows.map((row) => listingDetailRecord(row, activeViewer)), total, page, pageSize };
         }
         const [rows, total] = await Promise.all([
           tx.place.findMany({ orderBy: { id: 'asc' }, skip: offset, take: pageSize }),
@@ -163,6 +197,12 @@ export class DatasetService {
     return this.importDataset(body, true);
   }
 
+  async resetState() {
+    await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT business.reset_all()::text`;
+    }, { timeout: 15000 });
+  }
+
   private async importDataset(body: unknown, replace: boolean) {
     const parsed = parseDataset(body);
     if (!parsed.valid) return parsed;
@@ -189,6 +229,33 @@ export class DatasetService {
           const existingIds = new Set(existing.map(({ id }) => id));
           const newListings = listings.filter((listing) => !existingIds.has(listing.id));
 
+          const ownerMap = new Map<string, string>();
+          for (const listing of newListings) {
+            if (!ownerMap.has(listing.contact.owner_id)) {
+              ownerMap.set(listing.contact.owner_id, listing.contact.name);
+            }
+          }
+          if (ownerMap.size > 0) {
+            const ownerIds = [...ownerMap.keys()];
+            await tx.user.createMany({
+              data: Array.from(ownerMap, ([id, displayName]) => ({ id, displayName, role: 'owner' })),
+              skipDuplicates: true,
+            });
+            const existingOwners = await tx.user.findMany({
+              where: { id: { in: ownerIds } },
+              select: { id: true, role: true, displayName: true },
+            });
+            if (existingOwners.some((u) => u.role !== 'owner')) {
+              throw new Error('Conflicting owner role');
+            }
+            for (const u of existingOwners) {
+              const nextName = ownerMap.get(u.id);
+              if (nextName && u.displayName !== nextName) {
+                await tx.user.update({ where: { id: u.id }, data: { displayName: nextName } });
+              }
+            }
+          }
+
           const insertedListings = await tx.listing.createManyAndReturn({
             data: newListings.map((listing) => ({
               id: listing.id,
@@ -203,8 +270,8 @@ export class DatasetService {
               sizeM2: listing.size_m2,
               petPolicy: listing.pet_policy,
               description: listing.description,
-              ownerId: OWNER.id,
-              contactName: OWNER.name,
+              ownerId: listing.contact.owner_id,
+              contactName: listing.contact.name,
               contactPhone: listing.contact.phone,
               postedAt: new Date(listing.posted_at),
               status: listing.status,

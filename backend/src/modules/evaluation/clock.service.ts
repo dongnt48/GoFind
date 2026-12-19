@@ -30,4 +30,8 @@ export class ClockService {
     }
     return this.current(browserId);
   }
+
+  resetAll() {
+    this.overrides.clear();
+  }
 }

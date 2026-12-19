@@ -31,13 +31,14 @@ export class IdentityService {
     return { id, role: viewer.role, browserId };
   }
 
-  select(browserId: string, body: unknown): ViewerIdentity {
+  select(browserId: string, body: unknown, validOwners?: ReadonlySet<string>): ViewerIdentity {
     const parsed = selectionSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Vai trò hoặc danh tính không hợp lệ.');
 
     let identity: ViewerIdentity;
     if (parsed.data.role === 'owner') {
-      if (parsed.data.owner_id !== OWNER.id) {
+      const allowed = validOwners ? validOwners.has(parsed.data.owner_id) : parsed.data.owner_id === OWNER.id;
+      if (!allowed) {
         throw new BadRequestException('Chủ nhà không hợp lệ.');
       }
       identity = { role: 'owner', owner_id: parsed.data.owner_id };
@@ -46,5 +47,26 @@ export class IdentityService {
     }
     this.selections.set(browserId, identity);
     return identity;
+  }
+
+  currentValidated(browserId: string, validOwners: ReadonlySet<string>): ViewerIdentity {
+    const cur = this.current(browserId);
+    if (cur.role === 'owner' && !validOwners.has(cur.owner_id)) {
+      this.selections.delete(browserId);
+      return { role: 'renter', owner_id: null };
+    }
+    return cur;
+  }
+
+  pruneOwners(validOwners: ReadonlySet<string>) {
+    for (const [browserId, cur] of this.selections) {
+      if (cur.role === 'owner' && !validOwners.has(cur.owner_id)) {
+        this.selections.delete(browserId);
+      }
+    }
+  }
+
+  resetAll() {
+    this.selections.clear();
   }
 }
