@@ -1,0 +1,39 @@
+{
+  "places": [
+    {
+      "id": "P-test",
+      "name": "Mốc thử nghiệm",
+      "aliases": [
+        "trung tâm"
+      ],
+      "lat": 10.77,
+      "lng": 106.69
+    }
+  ],
+  "listings": [
+    {
+      "id": "L-test",
+      "title": "Căn hộ giả lập",
+      "area": "Bình Thạnh",
+      "address_hint": "Địa chỉ thử nghiệm",
+      "lat": 100,
+      "lng": 106.7,
+      "price_vnd": -1,
+      "price_updated_at": "2026-11-20",
+      "bedrooms": 2,
+      "size_m2": 60,
+      "pet_policy": "cats",
+      "description": "Dữ liệu giả lập, không phải tin đăng thật.",
+      "contact": {
+        "owner_id": "U-test",
+        "name": "Chủ nhà giả lập",
+        "phone": "0900000000"
+      },
+      "viewing_slots": [
+        "2026-02-30T09:00:00+07:00"
+      ],
+      "posted_at": "2026-11-18T08:30:00+07:00",
+      "status": "active"
+    }
+  ]
+}

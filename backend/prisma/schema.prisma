@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Prisma maps the tables currently used by the application. SQL migrations own the full schema.
+model User {
+  id            String         @id
+  displayName   String         @map("display_name")
+  role          String
+  conversations Conversation[]
+  listings      Listing[]
+
+  @@map("users")
+}
+
+model Conversation {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id])
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  messages  Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  turn           Int
+  sender         String
+  text           String       @map("redacted_text")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([conversationId, turn, sender])
+  @@map("messages")
+}
+
+model Place {
+  id      String   @id
+  name    String
+  aliases String[] @default([])
+  lat     Float
+  lng     Float
+
+  @@map("places")
+}
+
+model Listing {
+  id             String        @id
+  title          String
+  area           String
+  addressHint    String?       @map("address_hint")
+  lat            Float
+  lng            Float
+  priceVnd       BigInt        @map("price_vnd")
+  priceUpdatedAt DateTime      @map("price_updated_at") @db.Date
+  bedrooms       Int
+  sizeM2         Decimal       @map("size_m2") @db.Decimal(10, 2)
+  petPolicy      String        @map("pet_policy")
+  description    String
+  ownerId        String        @map("owner_id")
+  owner          User          @relation(fields: [ownerId], references: [id])
+  contactName    String        @map("contact_name")
+  contactPhone   String        @map("contact_phone")
+  postedAt       DateTime      @map("posted_at") @db.Timestamptz
+  status         String
+  viewingSlots   ViewingSlot[]
+
+  @@map("listings")
+}
+
+model ViewingSlot {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listingId String   @map("listing_id")
+  listing   Listing  @relation(fields: [listingId], references: [id])
+  startsAt  DateTime @map("starts_at") @db.Timestamptz
+  isOpen    Boolean  @default(true) @map("is_open")
+
+  @@unique([listingId, startsAt])
+  @@unique([listingId, id])
+  @@map("viewing_slots")
+}

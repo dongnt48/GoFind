@@ -1,0 +1,80 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { DatasetService } from './dataset.service';
+import { validateDataset } from './dataset.schema';
+
+@Controller('api/datasets')
+export class DatasetController {
+  constructor(private readonly datasets: DatasetService) {}
+
+  @Get('summary')
+  summary() {
+    return this.datasets.summary();
+  }
+
+  @Post('validate')
+  @HttpCode(200)
+  validate(@Body() body: unknown) {
+    return validateDataset(body);
+  }
+
+  @Post('append')
+  @HttpCode(200)
+  append(@Body() body: unknown) {
+    return this.datasets.append(body);
+  }
+
+  @Post('replace')
+  @HttpCode(200)
+  replace(@Body() body: unknown, @Headers('x-confirm-replace') confirmed?: string) {
+    if (confirmed !== 'true') throw new BadRequestException('Cần xác nhận thay thế dữ liệu.');
+    return this.datasets.replace(body);
+  }
+
+  @Get('listings')
+  listings(@Query('page') page?: string) {
+    return this.datasets.listRecords('listings', this.pageNumber(page));
+  }
+
+  @Get('places')
+  places(@Query('page') page?: string) {
+    return this.datasets.listRecords('places', this.pageNumber(page));
+  }
+
+  @Get('listings/:id')
+  listing(@Param('id') id: string) {
+    return this.datasets.detail('listings', id);
+  }
+
+  @Get('places/:id')
+  place(@Param('id') id: string) {
+    return this.datasets.detail('places', id);
+  }
+
+  @Post('listings')
+  createListing(@Body() body: unknown) {
+    return this.datasets.createRecord('listings', body);
+  }
+
+  @Post('places')
+  createPlace(@Body() body: unknown) {
+    return this.datasets.createRecord('places', body);
+  }
+
+  private pageNumber(value?: string) {
+    if (value === undefined) return 1;
+    const page = Number(value);
+    if (!Number.isSafeInteger(page) || page < 1 || page > 107374182)
+      throw new BadRequestException('Số trang không hợp lệ.');
+    return page;
+  }
+}
