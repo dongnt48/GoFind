@@ -1,4 +1,5 @@
 import { PlansPage } from './features/evaluation/plans';
+import { ModelSettingsPage } from './features/evaluation/model-page';
 import { createRoot } from 'react-dom/client';
 import { useLayoutEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
@@ -58,6 +59,14 @@ function App() {
   const chatPath = location.pathname === '/' && !changedActor ? currentPath : savedPath;
 
   useLayoutEffect(() => {
+    const onReset = () => {
+      chatPaths.current.clear();
+    };
+    window.addEventListener('gofind:reset', onReset);
+    return () => window.removeEventListener('gofind:reset', onReset);
+  }, []);
+
+  useLayoutEffect(() => {
     if (!actor) return;
     const changed = !!previousActor.current && previousActor.current !== actor;
     previousActor.current = actor;
@@ -97,6 +106,7 @@ function App() {
           <Routes>
             <Route path="/" element={<ChatPage key={actor} actor={actor!} />} />
             <Route path="/evaluation/plans" element={<PlansPage chatPath={chatPath} />} />
+            <Route path="/evaluation/model" element={<ModelSettingsPage chatPath={chatPath} />} />
             <Route path="/search-brief" element={<SearchBriefPage key={actor} actor={actor!} chatPath={chatPath} />} />
             <Route path="/listings" element={<DatasetLayout scope="catalogue" />}>
               <Route index element={<DatasetRecordsPage kind="listings" scope="catalogue" />} />

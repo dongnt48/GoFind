@@ -1,95 +1,274 @@
-import { useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Download, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { request } from '../../api';
+import { useModelSettings } from './model-page';
 import './plans.css';
 
-type Config = { task_id: string; model: string; base_url: string; connected: boolean; run_id: string };
-type Step = { id: string; goal: string; status: string; agent: string; depends_on: string[]; tokens_used: number; token_budget: number; duration_ms: number };
-type Call = { call_id: string; subtask_id: string; input_tokens: number; cached_input_tokens: number; output_tokens: number; usage_source: string; status: string; retry_of: string | null; latency_ms: number };
-type Turn = { turn: number; status: string; call_ids: string[]; plan: { version: number; resumes?: number; steps: Step[]; confirmation_results?: { card_id: string; action: 'book' | 'send'; status: string }[] } };
-type Task = { task_id: string; calls: Call[]; turns: Turn[]; totals: { calls: number; total_tokens: number; cached_input_tokens: number } };
-type Run = { run_id: string; model: string; provider_host: string; tasks: Task[] };
-const statuses: Record<string, string> = {
-  cancelled: 'Đã hủy', continued: 'Đã tiếp tục', done: 'Hoàn tất', waiting: 'Chờ xác nhận', error: 'Lỗi', fallback: 'Dùng kết quả dự phòng',
-  running: 'Đang chạy', started: 'Đã gửi', pending: 'Đang chờ', superseded: 'Đã đổi đầu vào', success: 'Thành công',
+type Budget = { input_tokens: number; output_tokens: number; calls: number; time_ms: number };
+type Step = {
+  id: string;
+  goal: string;
+  status: string;
+  agent: string;
+  allowed_tools?: string[];
+  inputs?: string[];
+  output_schema?: Record<string, unknown>;
+  depends_on: string[];
+  done_when?: string;
+  budget?: Budget;
+  needs_confirmation?: boolean;
+  on_failure?: { retries: number; fallback: string; replan: string; ask_when: string };
+  tokens_used: number;
+  token_budget: number;
+  duration_ms: number;
 };
+type Call = {
+  call_id: string;
+  turn: number;
+  agent: string;
+  subtask_id: string;
+  purpose: string;
+  input_tokens: number;
+  cached_input_tokens: number;
+  output_tokens: number;
+  usage_source: string;
+  status: string;
+  retry_of: string | null;
+  latency_ms: number;
+};
+type Turn = {
+  turn: number;
+  status: string;
+  duration_ms?: number;
+  conversation_id?: string;
+  call_ids: string[];
+  plan: {
+    version: number;
+    resumes?: number;
+    budget?: Budget;
+    parallel?: string[][];
+    joins?: string[];
+    near_limit?: string;
+    risks?: string[];
+    replan_when?: string;
+    steps: Step[];
+    confirmation_results?: { card_id: string; action: 'book' | 'send'; status: string }[];
+  };
+};
+type Task = {
+  task_id: string;
+  duration_ms?: number;
+  calls: Call[];
+  turns: Turn[];
+  totals: { calls: number; input_tokens?: number; output_tokens?: number; total_tokens: number; cached_input_tokens: number };
+};
+type Run = { run_id: string; model: string; provider_host: string; tasks: Task[] };
+
+const statuses: Record<string, string> = {
+  cancelled: 'Đã hủy',
+  continued: 'Đã tiếp tục',
+  done: 'Hoàn tất',
+  waiting: 'Chờ xác nhận',
+  error: 'Lỗi',
+  fallback: 'Dùng kết quả dự phòng',
+  running: 'Đang chạy',
+  started: 'Đã gửi',
+  pending: 'Đang chờ',
+  superseded: 'Đã đổi đầu vào',
+  success: 'Thành công',
+};
+
 function useRuns(live: boolean) {
-  return useQuery({ queryKey: ['evaluation-runs'], queryFn: () => request<Run[]>('evaluation/runs'),
-    refetchInterval: query => {
-      const running = query.state.data?.some(run => run.tasks.some(task => task.turns.some(turn => turn.status === 'running')));
+  return useQuery({
+    queryKey: ['evaluation-runs'],
+    queryFn: () => request<Run[]>('evaluation/runs'),
+    refetchInterval: (query) => {
+      const running = query.state.data?.some((run) =>
+        run.tasks.some((task) => task.turns.some((turn) => turn.status === 'running')),
+      );
       return live || running ? 800 : 6000;
-    } });
+    },
+  });
 }
 
 export function LivePlan() {
   const { data } = useRuns(true);
-  const current = data?.[0]?.tasks.flatMap(task => task.turns).filter(t => t.status === 'running').at(-1);
-  return <Link to="/evaluation/plans" className="chat-brief-link">
-    {current?.plan.steps.filter(step => step.status === 'running').map(step => step.goal).join(' · ') || 'Đang lập kế hoạch…'}
-  </Link>;
-}
-
-function Settings({ config }: { config: Config }) {
-  const client = useQueryClient();
-  const form = useRef<HTMLFormElement>(null);
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function submit(action: string) {
-    const data = new FormData(form.current!);
-    const key = form.current!.querySelector<HTMLInputElement>('input[type=password]')!;
-    key.value = '';
-    setBusy(true);
-    setMessage('');
-    try {
-      if (action === 'probe') {
-        const result = await request<{ ok: boolean }>('evaluation/probe', {});
-        setMessage(result.ok ? 'Kết nối thành công' : 'Kết nối thất bại. Kiểm tra URL, model và khóa.');
-      } else {
-        const body = action === 'task' ? { task_id: data.get('task_id') } :
-          action === 'model' ? Object.fromEntries(data) : {};
-        const next = await request<Config>('evaluation/' + action, body);
-        client.setQueryData(['model-settings'], next);
-        setMessage(action === 'clear-key' ? 'Đã xóa khóa' : 'Đã lưu');
-      }
-    } catch (error) { setMessage((error as Error).message); }
-    finally {
-      setBusy(false);
-      client.invalidateQueries({ queryKey: ['evaluation-runs'] });
-    }
-  }
-  return <form ref={form} className="plan-box" onSubmit={event => { event.preventDefault(); void submit('model'); }}>
-    <h2>Cài đặt model</h2>
-    <fieldset disabled={busy} key={config.run_id}>
-      <label>Mã nhiệm vụ<input name="task_id" required defaultValue={config.task_id} /></label>
-      <button type="button" onClick={() => submit('task')}>Lưu mã</button>
-      <label>Base URL<input name="base_url" type="url" required defaultValue={config.base_url} placeholder="https://api.example.com/v1" /></label>
-      <label>Model<input name="model" required defaultValue={config.connected ? config.model : ''} /></label>
-      <label>API Key<input name="key" type="password" required autoComplete="off" placeholder={config.connected ? '••••••••' : 'Nhập khóa'} /></label>
-      <button className="primary">Lưu cấu hình</button>
-      <button type="button" disabled={!config.connected} onClick={() => submit('probe')}>Kiểm tra kết nối</button>
-      <button type="button" disabled={!config.connected} onClick={() => submit('clear-key')}>Xóa khóa</button>
-    </fieldset>
-    <p role="status">{busy ? 'Đang xử lý…' : message}</p>
-    <small>{config.connected ? 'Đang dùng ' + config.model + ' · ' + config.base_url : 'Đang dùng mock'} · {config.task_id}</small>
-  </form>;
+  const current = data?.[0]?.tasks
+    .flatMap((task) => task.turns)
+    .filter((t) => t.status === 'running')
+    .at(-1);
+  return (
+    <Link to="/evaluation/plans" className="chat-brief-link">
+      {current?.plan.steps
+        .filter((step) => step.status === 'running')
+        .map((step) => step.goal)
+        .join(' · ') || 'Đang lập kế hoạch…'}
+    </Link>
+  );
 }
 
 function Execution({ turn, calls }: { turn: Turn; calls: Call[] }) {
-  const { steps, version } = turn.plan;
+  const { plan } = turn;
+  const { steps, version } = plan;
   const total = steps.reduce((n, s) => n + s.tokens_used, 0);
   const limit = steps.reduce((n, s) => n + s.token_budget, 0);
-  return <details open className="execution">
-    <summary>{turn.turn ? 'Lượt ' + turn.turn : 'Kiểm tra kết nối'} · v{version} · {statuses[turn.status]} · {total}/{limit} token</summary>
-    {turn.plan.resumes && <small>Tiếp tục kế hoạch v{turn.plan.resumes}</small>}
-    {steps.map(s => <div className="plan-step" key={s.id}>
-      <div><strong>{s.goal}</strong><small>{s.agent} / {s.id} {s.depends_on.length ? ' ← ' + s.depends_on.join(', ') : ''}</small></div>
-      <div>{statuses[s.status]}<small>{s.tokens_used}/{s.token_budget} token · {s.duration_ms} ms</small></div>
-    </div>)}
-    {turn.plan.confirmation_results?.map(r => <p key={r.card_id}>{r.action === 'book' ? 'Đã đặt lịch' : 'Đã gửi tin mô phỏng'}<small>Thẻ {r.card_id} · 0 token</small></p>)}
-    {calls.filter(c => turn.call_ids.includes(c.call_id)).map(c => <p key={c.call_id}>{c.subtask_id} · {statuses[c.status]} · {c.input_tokens} vào ({c.cached_input_tokens} cache) + {c.output_tokens} ra · {c.usage_source} · {c.latency_ms} ms
-      <small>{c.call_id} {c.retry_of && '↩ ' + c.retry_of}</small></p>)}
-  </details>;
+  const turnCalls = calls.filter((c) => turn.call_ids.includes(c.call_id));
+  return (
+    <details open className="execution">
+      <summary>
+        {turn.turn ? 'Lượt ' + turn.turn : 'Kiểm tra kết nối'} · Kế hoạch v{version} · {statuses[turn.status] ?? turn.status} · {total}/{limit} token
+        {turn.duration_ms !== undefined && ` · ${turn.duration_ms} ms`}
+      </summary>
+      {plan.resumes && <small>Tiếp tục từ kế hoạch v{plan.resumes}</small>}
+
+      <div className="plan-meta-grid">
+        {plan.budget && (
+          <div>
+            <span>Ngân sách tổng:</span> {plan.budget.input_tokens} vào / {plan.budget.output_tokens} ra · {plan.budget.calls} call · {plan.budget.time_ms} ms
+          </div>
+        )}
+        {!!plan.parallel?.length && (
+          <div>
+            <span>Nhánh song song:</span> {plan.parallel.map((group) => `[${group.join(', ')}]`).join(' · ')}
+          </div>
+        )}
+        {!!plan.joins?.length && (
+          <div>
+            <span>Điểm đồng bộ:</span> {plan.joins.join(', ')}
+          </div>
+        )}
+        {plan.near_limit && (
+          <div>
+            <span>Khi sắp vượt:</span> {plan.near_limit}
+          </div>
+        )}
+        {!!plan.risks?.length && (
+          <div>
+            <span>Rủi ro:</span> {plan.risks.join(' · ')}
+          </div>
+        )}
+        {plan.replan_when && (
+          <div>
+            <span>Lập lại kế hoạch khi:</span> {plan.replan_when}
+          </div>
+        )}
+      </div>
+
+      <div className="log-table-scroll">
+        <table className="log-table log-single-line">
+          <thead>
+            <tr>
+              <th>Bước ID</th>
+              <th>Mục tiêu</th>
+              <th>Agent</th>
+              <th>Allowed tools</th>
+              <th>Depends on</th>
+              <th>Inputs</th>
+              <th>Done when</th>
+              <th>Xác nhận</th>
+              <th>Ngân sách (In / Out / Calls / Time)</th>
+              <th>On failure</th>
+              <th>Output schema</th>
+              <th>Token đã dùng</th>
+              <th>Thời gian</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {steps.map((s) => (
+              <tr key={s.id}>
+                <td><code>{s.id}</code></td>
+                <td className="log-ellipsis" title={s.goal}><strong>{s.goal}</strong></td>
+                <td><code>{s.agent}</code></td>
+                <td><code>{s.allowed_tools?.join(', ') || '—'}</code></td>
+                <td>{s.depends_on.length ? s.depends_on.join(', ') : '—'}</td>
+                <td className="log-ellipsis" title={s.inputs?.join(', ') || ''}>{s.inputs?.join(', ') || '—'}</td>
+                <td><code>{s.done_when || '—'}</code></td>
+                <td>{s.needs_confirmation ? 'Có' : 'Không'}</td>
+                <td>
+                  {s.budget
+                    ? `${s.budget.input_tokens} / ${s.budget.output_tokens} / ${s.budget.calls} / ${s.budget.time_ms} ms`
+                    : '—'}
+                </td>
+                <td
+                  className="log-ellipsis"
+                  title={s.on_failure ? `retries=${s.on_failure.retries}, fallback=${s.on_failure.fallback}, replan=${s.on_failure.replan}, ask_when=${s.on_failure.ask_when}` : ''}
+                >
+                  {s.on_failure
+                    ? `retries=${s.on_failure.retries}, fallback=${s.on_failure.fallback}, replan=${s.on_failure.replan}, ask=${s.on_failure.ask_when}`
+                    : '—'}
+                </td>
+                <td>
+                  {s.output_schema ? (
+                    <details className="step-schema">
+                      <summary>Xem JSON</summary>
+                      <pre>{JSON.stringify(s.output_schema, null, 2)}</pre>
+                    </details>
+                  ) : '—'}
+                </td>
+                <td>{s.tokens_used}/{s.token_budget}</td>
+                <td>{s.duration_ms} ms</td>
+                <td>
+                  <span className={'step-badge status-' + s.status}>{statuses[s.status] ?? s.status}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {!!turnCalls.length && (
+        <div className="log-table-scroll">
+          <table className="log-table log-single-line calls-table">
+            <thead>
+              <tr>
+                <th>Call ID</th>
+                <th>Retry of</th>
+                <th>Turn</th>
+                <th>Agent</th>
+                <th>Subtask</th>
+                <th>Mục đích</th>
+                <th>Token vào</th>
+                <th>Cached</th>
+                <th>Token ra</th>
+                <th>Nguồn usage</th>
+                <th>Độ trễ</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              {turnCalls.map((c) => (
+                <tr key={c.call_id}>
+                  <td><code>{c.call_id}</code></td>
+                  <td>{c.retry_of ? <code>{c.retry_of}</code> : '—'}</td>
+                  <td>{c.turn}</td>
+                  <td><code>{c.agent}</code></td>
+                  <td><code>{c.subtask_id}</code></td>
+                  <td>{c.purpose}</td>
+                  <td>{c.input_tokens}</td>
+                  <td>{c.cached_input_tokens}</td>
+                  <td>{c.output_tokens}</td>
+                  <td><code>{c.usage_source}</code></td>
+                  <td>{c.latency_ms} ms</td>
+                  <td>
+                    <span className={'step-badge status-' + c.status}>{statuses[c.status] ?? c.status}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {plan.confirmation_results?.map((r) => (
+        <p className="plan-call-log" key={r.card_id}>
+          {r.action === 'book' ? 'Đã đặt lịch hẹn' : 'Đã gửi tin mô phỏng'} · Thẻ {r.card_id} · status: {r.status} · 0 token
+        </p>
+      ))}
+    </details>
+  );
 }
 
 function download(run: Run) {
@@ -102,39 +281,92 @@ function download(run: Run) {
 }
 
 export function PlansPage({ chatPath }: { chatPath: string }) {
-  const settings = useQuery({ queryKey: ['model-settings'], queryFn: () => request<Config>('evaluation/model') });
+  const settings = useModelSettings();
   const logs = useRuns(false);
   const version = Number(useLocation().hash.slice(1));
   const [selection, setSelection] = useState('');
   const runs = logs.data ?? [];
-  const run = runs.find(r => r.run_id === selection) ?? runs.find(r => r.tasks.some(t => t.turns.some(e => e.plan.version === version))) ?? runs[0];
-  return <main className="plans-page">
-    <Link to={chatPath}>← Quay lại trò chuyện</Link>
-    <h1>Kế hoạch và token</h1>
-    <div className="plans-grid">
-      <section>{settings.data && <Settings config={settings.data} />}</section>
+  const run =
+    runs.find((r) => r.run_id === selection) ??
+    runs.find((r) => r.tasks.some((t) => t.turns.some((e) => e.plan.version === version))) ??
+    runs[0];
+
+  return (
+    <main className="plans-page">
+      <div className="plans-topbar">
+        <Link to={chatPath}>← Quay lại trò chuyện</Link>
+        <Link className="plans-settings-link" to="/evaluation/model">
+          <SlidersHorizontal size={15} />
+          {settings.data
+            ? `${settings.data.connected ? settings.data.model : 'Chế độ mock'} · Mã ${settings.data.task_id} · Cài đặt model`
+            : 'Cài đặt model'}
+        </Link>
+      </div>
+
+      <h1>Nhật ký thực thi &amp; Kế hoạch nhiệm vụ</h1>
+
       <section className="plan-box">
-        <h2>Nhật ký thực thi</h2>
-        {(settings.isError || logs.isError) && <p role="alert">Không tải được dữ liệu đánh giá.</p>}
-        {run ? <>
-          <select aria-label="Lần đánh giá" value={run.run_id} onChange={event => setSelection(event.target.value)}>
-            {runs.map(r => <option key={r.run_id} value={r.run_id}>{r.model} · {r.provider_host} · {r.run_id.slice(0, 8)}</option>)}
-          </select>
-          <button onClick={() => download(run)}>Xuất JSON</button>
-          {run.tasks.map(task => {
-            const agents = new Map<string, number>();
-            for (const s of task.turns.flatMap(t => t.plan.steps)) {
-              const name = s.agent + '/' + s.id;
-              agents.set(name, (agents.get(name) ?? 0) + s.tokens_used);
-            }
-            return <section key={task.task_id}>
-              <h3>{task.task_id} · {task.totals.calls} lần gọi · {task.totals.total_tokens} token</h3>
-              <small>{Array.from(agents, ([name, n]) => name + ' ' + n).join(' · ')}</small>
-              {task.turns.slice().reverse().map(t => <div key={t.plan.version} className={t.plan.version === version ? 'focused-plan' : ''}><Execution turn={t} calls={task.calls} /></div>)}
-            </section>;
-          })}
-        </> : <p>Gửi tin nhắn hoặc kiểm tra kết nối để xem nhật ký.</p>}
+        {logs.isError && <p role="alert">Không tải được nhật ký thực thi.</p>}
+        {run ? (
+          <>
+            <div className="plans-toolbar">
+              <label className="plans-run-picker">
+                <span>Đợt đánh giá (Run):</span>
+                <select
+                  aria-label="Lần đánh giá"
+                  value={run.run_id}
+                  onChange={(event) => setSelection(event.target.value)}
+                >
+                  {runs.map((r) => (
+                    <option key={r.run_id} value={r.run_id}>
+                      {r.model} · {r.provider_host} · {r.run_id.slice(0, 8)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="primary" onClick={() => download(run)}>
+                <Download size={15} /> Xuất nhật ký JSON
+              </button>
+            </div>
+
+            {run.tasks.map((task) => {
+              const agents = new Map<string, number>();
+              for (const s of task.turns.flatMap((t) => t.plan.steps)) {
+                const name = s.agent + '/' + s.id;
+                agents.set(name, (agents.get(name) ?? 0) + s.tokens_used);
+              }
+              return (
+                <section className="task-group" key={task.task_id}>
+                  <h3>
+                    Nhiệm vụ {task.task_id} · {task.totals.calls} lần gọi model · {task.totals.total_tokens} token
+                    {task.totals.input_tokens !== undefined && ` (${task.totals.input_tokens} vào / ${task.totals.output_tokens} ra, ${task.totals.cached_input_tokens} cached)`}
+                    {task.duration_ms !== undefined && ` · ${task.duration_ms} ms`}
+                  </h3>
+                  <small>
+                    Theo agent/module: {Array.from(agents, ([name, n]) => `${name}: ${n} token`).join(' · ')}
+                  </small>
+                  {task.turns
+                    .slice()
+                    .reverse()
+                    .map((t) => (
+                      <div key={t.plan.version} className={t.plan.version === version ? 'focused-plan' : ''}>
+                        <Execution turn={t} calls={task.calls} />
+                      </div>
+                    ))}
+                </section>
+              );
+            })}
+          </>
+        ) : (
+          <div className="plans-empty">
+            <p>Chưa có kế hoạch hoặc nhật ký thực thi nào.</p>
+            <small>
+              Hãy gửi một yêu cầu ở màn hình <Link to={chatPath}>Trợ lý AI</Link> để xem đồ thị bước (DAG) và thống kê token, hoặc mở{' '}
+              <Link to="/evaluation/model">Cài đặt model</Link> để nhập API Key và kiểm tra kết nối.
+            </small>
+          </div>
+        )}
       </section>
-    </div>
-  </main>;
+    </main>
+  );
 }

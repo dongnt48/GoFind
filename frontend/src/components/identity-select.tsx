@@ -61,7 +61,11 @@ export function IdentitySelect() {
       >
         <option value="renter">Người dùng · Renter</option>
         <option value="guest">Khách · Guest</option>
-        {owners.data?.map(({ id, name }) => <option key={id} value={'owner:' + id}>{name} - Owner 1</option>)}
+        {owners.data?.map(({ id, name }) => (
+          <option key={id} value={'owner:' + id}>
+            Chủ nhà · {name} ({id})
+          </option>
+        ))}
       </select>
       {mutation.isError && <p className="header-identity-error" role="alert">{mutation.error.message}</p>}
       {owners.isError && !mutation.isError && <button className="header-identity-retry" onClick={() => owners.refetch()}>Tải lại</button>}

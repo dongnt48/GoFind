@@ -88,6 +88,7 @@ export function DatasetCreatePage({ kind, scope = 'evaluation', owner }: { kind:
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ['dataset-records'] });
+      await queryClient.invalidateQueries({ queryKey: ['evaluation-owners'] });
       await queryClient.invalidateQueries({ queryKey: ['dataset-record', kind, record.id] });
       navigate(recordPath(kind, record.id, scope));
     } catch (error) {
@@ -197,10 +198,10 @@ export function DatasetCreatePage({ kind, scope = 'evaluation', owner }: { kind:
               <h2>Thông tin liên hệ</h2>
               <div className="record-form-grid">
                 <FormField label="Mã chủ nhà">
-                  <input name="owner_id" readOnly value={ownerId} required />
+                  <input name="owner_id" readOnly={!!owner} defaultValue={owner ? undefined : ownerId} value={owner ? ownerId : undefined} required />
                 </FormField>
                 <FormField label="Tên chủ nhà">
-                  <input name="contact_name" required readOnly value={ownerName} />
+                  <input name="contact_name" required readOnly={!!owner} defaultValue={owner ? undefined : ownerName} value={owner ? ownerName : undefined} />
                 </FormField>
                 <FormField wide label="Số điện thoại">
                   <input type="tel" name="contact_phone" required placeholder="Số điện thoại giả lập" />

@@ -1,19 +1,64 @@
-.plans-page { width:100%; height:100%; overflow:auto; padding:32px max(16px, (100% - 1100px)/2); color:#193638; font-size:14px; }
+.plans-page { width:100%; height:100%; overflow:auto; padding:32px max(20px, (100% - 1680px)/2) 48px; color:#193638; font-size:14px; }
 .plans-page a, .plans-page summary { color:#106f60; cursor:pointer; font-weight:600; }
-.plans-page h1 { font-size:30px; font-weight:700; margin:14px 0 24px; }
+.plans-page h1 { font-size:clamp(24px, 2.8vw, 32px); font-weight:700; margin:14px 0 22px; letter-spacing:-0.8px; }
 .plans-page h2 { font-size:19px; font-weight:600; margin-bottom:14px; }
-.plans-page h3 { font-weight:700; margin-top:22px; }
-.plans-grid { display:grid; grid-template-columns:310px minmax(0,1fr); gap:20px; align-items:start; }
+.plans-page h3 { font-size:16px; font-weight:700; margin-top:20px; }
+.plans-topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+.plans-settings-link { display:inline-flex; align-items:center; gap:7px; background:#eaf5f0; border:1px solid #cbe2d8; padding:8px 13px; border-radius:10px; font-size:13px; }
+.plans-settings-link:hover { background:#def0e8; }
 .plan-box { background:white; border:1px solid #d5e2de; border-radius:18px; padding:22px; overflow-wrap:anywhere; min-width:0; }
-.plan-box fieldset { min-width:0; }
-.plan-box input, .plan-box select, .plan-box button { border:1px solid #cadaD5; border-radius:9px; padding:9px; max-width:100%; margin:5px 6px 10px 0; }
-.plan-box input { display:block; width:100%; }
+.plans-toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding-bottom:14px; border-bottom:1px solid #e4ece9; }
+.plans-run-picker { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-weight:500; }
+.plan-box select, .plan-box button { border:1px solid #cadad5; border-radius:9px; padding:9px 13px; max-width:100%; }
 .plan-box button { cursor:pointer; color:#126754; }
 .plan-box button:disabled { opacity:.55; }
-.plan-box .primary { background:#137561; color:white; }
+.plan-box .primary { background:#087861; border-color:#087861; color:white; }
+.plan-box .primary:hover { background:#06614e; }
 .plan-box small { display:block; color:#536e67; margin:5px 0; font-size:12px; }
+.task-group + .task-group { margin-top:24px; padding-top:14px; border-top:2px solid #e4ece9; }
 .execution { margin-top:14px; padding:12px 0; border-top:1px solid #dae6e1; }
-.plan-step { display:flex; gap:10px; justify-content:space-between; align-items:center; padding:10px 0; }
-.plan-step div:last-child { text-align:right; flex-shrink:0; }
-.focused-plan { background:#eff8f4; padding:0 10px; }
-@media(max-width:800px) { .plans-grid { grid-template-columns:minmax(0,1fr); } .plan-step { flex-wrap:wrap; } }
+.plan-meta-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px 16px; margin:10px 0 12px; padding:12px 14px; border-radius:10px; background:#f5f9f7; font-size:12px; color:#314d4a; line-height:1.5; }
+.plan-meta-grid span { font-weight:600; color:#193638; }
+.log-table-scroll { overflow-x:auto; margin-top:10px; border:1px solid #e1ebe7; border-radius:12px; }
+.log-table { width:100%; border-collapse:collapse; font-size:12.5px; text-align:left; }
+.log-table th { background:#f1f5f2; color:#556b69; font-size:11.5px; font-weight:600; padding:10px 12px; white-space:nowrap; }
+.log-table td { padding:10px 12px; border-top:1px solid #e7eeeb; vertical-align:top; line-height:1.5; overflow-wrap:anywhere; }
+.log-table tr:hover td { background:#f9fcfa; }
+.calls-table { background:#fbfdfc; }
+.log-nowrap { white-space:nowrap; }
+.log-single-line th,
+.log-single-line td { white-space:nowrap; vertical-align:middle; }
+.log-ellipsis { max-width:260px; overflow:hidden; text-overflow:ellipsis; }
+.step-schema { margin-top:0; font-size:12px; }
+.step-schema pre { margin-top:6px; padding:8px; border-radius:8px; background:#f6f9f8; overflow:auto; max-height:180px; max-width:340px; font-size:11px; }
+.step-badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; background:#edf3f0; color:#215249; }
+.step-badge.status-done, .step-badge.status-success { background:#dff3e9; color:#0a684f; }
+.step-badge.status-waiting { background:#fff3d6; color:#8a5600; }
+.step-badge.status-error, .step-badge.status-cancelled { background:#fdeceb; color:#9c2b23; }
+.plan-call-log { margin-top:8px; padding:8px 11px; border-radius:10px; background:#f6faf8; font-size:13px; }
+.focused-plan { background:#eff8f4; border-radius:12px; padding:0 12px; }
+.plans-empty { padding:14px 4px; color:#4f6563; }
+.plans-empty p { font-size:15px; font-weight:500; margin-bottom:6px; }
+
+/* Dedicated Model Settings screen (/evaluation/model) */
+.model-settings-page { width:min(640px, 92%); }
+.model-top-links { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; margin-bottom:14px; font-size:14px; font-weight:600; color:#106f60; }
+.model-top-links a { display:inline-flex; align-items:center; gap:6px; }
+.model-cards-stack { display:grid; gap:18px; }
+.model-card .model-hint { color:#607271; font-size:13px; line-height:1.65; margin-top:8px; }
+.model-fields { border:0; padding:0; margin:16px 0 0; min-width:0; }
+.model-card .owner-field input { border:1px solid var(--line); border-radius:9px; padding:10px 12px; width:100%; background:#fcfdfa; font-size:14px; }
+.model-inline-row { display:flex; gap:8px; margin-top:14px; }
+.model-inline-row input { flex:1; min-width:0; border:1px solid var(--line); border-radius:9px; padding:10px 12px; background:#fcfdfa; font-size:14px; }
+.model-inline-btn { width:auto; flex-shrink:0; padding:10px 18px; }
+.model-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.model-actions .apply-identity { flex:1.3; width:auto; }
+.model-actions .clock-reset { flex:1; background:white; }
+.model-actions .danger-outline { color:#9c2b23; border-color:#e6c2bd; }
+.model-feedback { margin-top:12px; font-size:13px; font-weight:500; color:#0b6b55; }
+
+@media(max-width:740px) {
+  .plan-step { flex-wrap:wrap; }
+  .plan-step div:last-child { text-align:left; }
+  .model-actions button { flex:1 1 100%; }
+}

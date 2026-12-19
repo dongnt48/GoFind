@@ -153,7 +153,7 @@ function recordEndpoint(kind: RecordKind, scope: ListingScope) {
 }
 
 export function listDatasetRecords(kind: RecordKind, page: number, scope: ListingScope = 'evaluation') {
-  return request<RecordPage<ListingRecord | PlaceRecord>>(recordEndpoint(kind, scope) + '?page=' + page);
+  return request<RecordPage<ListingDetail | PlaceRecord>>(recordEndpoint(kind, scope) + '?page=' + page);
 }
 export const getDatasetRecord = (kind: RecordKind, id: string, scope: ListingScope = 'evaluation') =>
   request<ListingDetail | PlaceRecord>(recordEndpoint(kind, scope) + '/' + encodeURIComponent(id));
@@ -176,3 +176,23 @@ export const evaluationOwners = () => request<OwnerOption[]>('evaluation/owners'
 type EvaluationClock = { now: string; timezone: 'Asia/Ho_Chi_Minh'; fixed: boolean };
 export const currentClock = () => request<EvaluationClock>('evaluation/clock');
 export const selectClock = (now: string | null) => request<EvaluationClock>('evaluation/clock', { now });
+
+export async function resetEvaluation(): Promise<{ ok: boolean }> {
+  const response = await fetch('/api/evaluation/reset', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Confirm-Reset': 'true' },
+    body: '{}',
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.message ?? 'Không thể reset toàn bộ. Vui lòng thử lại.');
+  }
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith('gofind:')) sessionStorage.removeItem(key);
+    }
+  } catch { /* Ignore storage restrictions. */ }
+  window.dispatchEvent(new Event('gofind:reset'));
+  return response.json();
+}

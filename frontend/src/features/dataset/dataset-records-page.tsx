@@ -15,6 +15,16 @@ export const statusLabel = (status: string) =>
   status === 'active' ? 'Đang đăng' : status === 'inactive' ? 'Ngừng đăng' : status;
 export const money = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + ' đ';
 
+const formatSlot = (iso: string) =>
+  new Date(iso).toLocaleString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
 export function DatasetRecordsPage({ kind, scope = 'evaluation' }: { kind: RecordKind; scope?: ListingScope }) {
   const { data: viewer } = useQuery({ queryKey: ['evaluation-identity'], queryFn: currentIdentity, refetchOnMount: false });
   const switching = useIsMutating({ mutationKey: ['evaluation-identity'] }) > 0;
@@ -57,20 +67,32 @@ export function DatasetRecordsPage({ kind, scope = 'evaluation' }: { kind: Recor
         {query.isSuccess && !switching && (
           <>
             <div className="records-table-scroll">
-              <table className="records-table">
+              <table className="records-table records-single-line">
                 <thead>
                   <tr>
                     {(listings
                       ? [
-                          'ID / Tin đăng',
+                          'ID',
+                          'Tiêu đề',
                           'Khu vực',
+                          'Địa chỉ gợi ý',
+                          'Vĩ độ',
+                          'Kinh độ',
                           'Giá thuê',
+                          'Cập nhật giá',
                           'Phòng ngủ',
+                          'Diện tích',
                           'Thú cưng',
+                          'Mô tả',
+                          'Owner ID',
+                          'Tên liên hệ',
+                          'Số điện thoại',
+                          'Lịch xem',
+                          'Ngày đăng',
                           'Trạng thái',
                           '',
                         ]
-                      : ['ID / Địa điểm', 'Bí danh', 'Vĩ độ', 'Kinh độ', '']
+                      : ['ID', 'Địa điểm', 'Bí danh', 'Vĩ độ', 'Kinh độ', '']
                     ).map((label, index) => (
                       <th key={index}>{label}</th>
                     ))}
@@ -80,17 +102,34 @@ export function DatasetRecordsPage({ kind, scope = 'evaluation' }: { kind: Recor
                   {query.data.items.map((row) => (
                     <tr key={row.id}>
                       <td>
-                        <Link className="record-title" to={recordPath(kind, row.id, scope)}>
-                          {'title' in row ? row.title : row.name}
+                        <Link className="record-id-link" to={recordPath(kind, row.id, scope)}>
+                          {row.id}
                         </Link>
-                        <small>{row.id}</small>
                       </td>
                       {'title' in row ? (
                         <>
+                          <td title={row.title}>
+                            <Link className="record-title-inline" to={recordPath(kind, row.id, scope)}>
+                              {row.title}
+                            </Link>
+                          </td>
                           <td>{row.area}</td>
+                          <td className="record-ellipsis" title={row.address_hint || ''}>{row.address_hint || '—'}</td>
+                          <td>{row.lat}</td>
+                          <td>{row.lng}</td>
                           <td className="record-price">{money(row.price_vnd)}</td>
+                          <td>{row.price_updated_at}</td>
                           <td>{row.bedrooms}</td>
+                          <td>{row.size_m2} m²</td>
                           <td>{petLabels[row.pet_policy] ?? row.pet_policy}</td>
+                          <td className="record-ellipsis" title={row.description || ''}>{row.description || '—'}</td>
+                          <td><code>{row.contact.owner_id}</code></td>
+                          <td>{row.contact.name}</td>
+                          <td><code>{row.contact.phone}</code></td>
+                          <td className="record-ellipsis" title={row.viewing_slots.map(formatSlot).join(', ')}>
+                            {row.viewing_slots.length ? row.viewing_slots.map(formatSlot).join(', ') : '—'}
+                          </td>
+                          <td>{formatSlot(row.posted_at)}</td>
                           <td>
                             <span
                               className={
@@ -103,6 +142,11 @@ export function DatasetRecordsPage({ kind, scope = 'evaluation' }: { kind: Recor
                         </>
                       ) : (
                         <>
+                          <td>
+                            <Link className="record-title-inline" to={recordPath(kind, row.id, scope)}>
+                              {row.name}
+                            </Link>
+                          </td>
                           <td>{row.aliases.join(', ') || '—'}</td>
                           <td>{row.lat}</td>
                           <td>{row.lng}</td>
@@ -121,7 +165,7 @@ export function DatasetRecordsPage({ kind, scope = 'evaluation' }: { kind: Recor
                   ))}
                   {!query.data.items.length && (
                     <tr>
-                      <td colSpan={listings ? 7 : 5} className="records-empty">
+                      <td colSpan={listings ? 19 : 6} className="records-empty">
                         {total
                           ? 'Trang này không có bản ghi.'
                           : evaluation ? 'Chưa có dữ liệu. Hãy tạo bản ghi hoặc dùng Import.' : 'Chưa có tin đăng.'}

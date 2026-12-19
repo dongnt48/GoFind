@@ -113,7 +113,7 @@
   background: #f6f8f5;
 }
 .dataset-page {
-  width: min(1080px, 92%);
+  width: min(1680px, 96%);
   margin: 0 auto;
   padding: clamp(24px, 4vw, 52px) 0 48px;
   justify-content: start;
@@ -281,14 +281,14 @@
   font-size: 12px;
   font-weight: 500;
   background: #f1f5f2;
-  padding: 13px 16px;
+  padding: 12px 12px;
   white-space: nowrap;
 }
 .records-table td {
-  padding: 13px 16px;
+  padding: 11px 12px;
   border-top: 1px solid #e5eae6;
   vertical-align: middle;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 .records-table tr:hover td {
   background: #f9fcfa;
@@ -297,7 +297,7 @@
   display: block;
   font-weight: 600;
   color: #175d50;
-  min-width: 160px;
+  min-width: 140px;
   overflow-wrap: anywhere;
 }
 .record-title:hover {
@@ -313,6 +313,32 @@
 .record-price {
   font-weight: 500;
   white-space: nowrap;
+}
+.records-single-line th,
+.records-single-line td {
+  white-space: nowrap;
+}
+.record-id-link {
+  font-weight: 600;
+  color: #175d50;
+}
+.record-title-inline {
+  font-weight: 600;
+  color: #175d50;
+  display: inline-block;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+.record-title-inline:hover,
+.record-id-link:hover {
+  text-decoration: underline;
+}
+.record-ellipsis {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .record-status {
   display: inline-block;

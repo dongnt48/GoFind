@@ -34,6 +34,10 @@ export function DatasetImportPage() {
       setResult(outcome);
       if (outcome.valid && 'totals' in outcome) {
         await queryClient.invalidateQueries({ queryKey: ['dataset-records'] });
+        await queryClient.invalidateQueries({ queryKey: ['evaluation-owners'] });
+        await queryClient.invalidateQueries({ queryKey: ['evaluation-identity'] });
+        await queryClient.invalidateQueries({ queryKey: ['confirmations'] });
+        await queryClient.invalidateQueries({ queryKey: ['evaluation-runs'] });
         queryClient.removeQueries({ queryKey: ['dataset-record'], type: 'inactive' });
       }
     } catch (cause) {

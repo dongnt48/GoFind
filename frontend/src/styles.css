@@ -76,7 +76,7 @@ nav button {
   padding: 10px 16px;
 }
 main {
-  width: min(760px, 92%);
+  width: min(920px, 94%);
   margin: 0 auto;
   flex: 1;
   display: flex;
@@ -249,8 +249,8 @@ textarea::placeholder {
   gap: 14px;
 }
 article p {
-  line-height: 1.8;
-  font-size: 16px;
+  line-height: 1.55;
+  font-size: 15px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -407,10 +407,10 @@ article p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 15px;
+  gap: 6px;
+  padding: 9px 12px;
   border-radius: 11px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   color: #526462;
   white-space: nowrap;

@@ -14,8 +14,8 @@ import {
   LoaderCircle,
   MapPin,
   MessageCircle,
-  PawPrint,
   Plus,
+  RotateCcw,
   Wallet,
   X,
 } from 'lucide-react';
@@ -23,15 +23,6 @@ import * as api from '../../api';
 import { SearchCards } from './search-cards';
 import './chat-layout.css';
 
-const shortcuts = [
-  { icon: House, title: 'Studio giá tốt', text: 'Mình muốn thuê studio dưới 7 triệu mỗi tháng.' },
-  {
-    icon: BedDouble,
-    title: 'Căn hộ 2 phòng ngủ',
-    text: 'Mình cần thuê căn hộ 2 phòng ngủ ở Bình Thạnh.',
-  },
-  { icon: PawPrint, title: 'Cho nuôi thú cưng', text: 'Mình muốn thuê nhà cho nuôi mèo ở Phú Nhuận.' },
-];
 const filters = [
   {
     icon: MapPin,
@@ -59,6 +50,7 @@ export function ChatPage({ actor }: { actor: string }) {
   const [draft, setDraft] = useState('');
   const [menu, setMenu] = useState(-1);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const sidebarToggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
@@ -103,6 +95,28 @@ export function ChatPage({ actor }: { actor: string }) {
       setDraft('');
     },
   });
+  const resetAll = useMutation({
+    mutationFn: api.resetEvaluation,
+    async onSuccess() {
+      setConfirmReset(false);
+      post.reset();
+      client.setQueryData(['evaluation-identity'], { role: 'renter', owner_id: null });
+      client.removeQueries({ queryKey: ['conversation'] });
+      client.removeQueries({ queryKey: ['conversations'] });
+      client.removeQueries({ queryKey: ['search-brief'] });
+      client.removeQueries({ queryKey: ['confirmations'] });
+      client.removeQueries({ queryKey: ['evaluation-runs'] });
+      client.removeQueries({ queryKey: ['evaluation-clock'] });
+      client.removeQueries({ queryKey: ['dataset-record'], type: 'inactive' });
+      openChat('');
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['evaluation-identity'] }),
+        client.invalidateQueries({ queryKey: ['evaluation-owners'] }),
+        client.invalidateQueries({ queryKey: ['conversations'] }),
+        client.invalidateQueries({ queryKey: ['dataset-records'] }),
+      ]);
+    },
+  });
   useEffect(() => {
     const close = () => setMenu(-1);
     document.addEventListener('click', close);
@@ -126,7 +140,7 @@ export function ChatPage({ actor }: { actor: string }) {
       input.current.style.height = input.current.scrollHeight + 'px';
     }
   }, [draft]);
-  const busy = switching || post.isPending || (!!id && thread.isLoading);
+  const busy = switching || post.isPending || resetAll.isPending || (!!id && thread.isLoading);
   function fill(value: string) {
     setDraft(value);
     setMenu(-1);
@@ -142,11 +156,12 @@ export function ChatPage({ actor }: { actor: string }) {
       post.mutate({ id: id || undefined, text: draft.trim(), actor });
     }
   }
-  const failure = list.error || thread.error || post.error;
+  const failure = list.error || thread.error || post.error || resetAll.error;
   return (
     <div className={'chat-layout' + (sidebarOpen ? ' sidebar-open' : '')} onKeyDown={(event) => {
       if (event.key === 'Escape') {
         setMenu(-1);
+        setConfirmReset(false);
         closeSidebar();
       }
     }}>
@@ -155,6 +170,7 @@ export function ChatPage({ actor }: { actor: string }) {
         <div className="chat-sidebar-actions">
           <button className="chat-new" disabled={busy} onClick={() => {
             post.reset();
+            setConfirmReset(false);
             openChat();
             input.current?.focus();
           }}>
@@ -164,6 +180,26 @@ export function ChatPage({ actor }: { actor: string }) {
             <X size={18} />
           </button>
         </div>
+        <button
+          type="button"
+          className="chat-reset-trigger"
+          disabled={busy || confirmReset}
+          onClick={() => setConfirmReset(true)}
+        >
+          <RotateCcw size={15} /> Reset toàn bộ
+        </button>
+        {confirmReset && (
+          <section className="chat-reset-confirm" aria-label="Xác nhận reset toàn bộ">
+            <strong>Reset toàn bộ trạng thái?</strong>
+            <p>Xóa hội thoại, Search Brief, lịch hẹn, nhật ký đánh giá, đồng hồ và vai hiện tại (giữ nguyên cấu hình model/API key).</p>
+            <div className="chat-reset-confirm-actions">
+              <button type="button" disabled={resetAll.isPending} onClick={() => setConfirmReset(false)}>Hủy</button>
+              <button type="button" className="danger" disabled={resetAll.isPending} onClick={() => resetAll.mutate()}>
+                Xác nhận reset
+              </button>
+            </div>
+          </section>
+        )}
         <h2 id="chat-history-title">Lịch sử trò chuyện</h2>
         <div className="chat-history">
           {switching || list.isLoading ? <p>Đang tải…</p> : list.isError ? (
@@ -223,19 +259,6 @@ export function ChatPage({ actor }: { actor: string }) {
                   {m.sender === 'assistant' ? (
                     <div className="assistant-content">
                       <p>{m.text}</p>
-                      {m.chatDetails?.planVersion && <Link className="chat-brief-link" to={'/evaluation/plans#' + m.chatDetails.planVersion}>Xem kế hoạch · v{m.chatDetails.planVersion}</Link>}
-                      {m.searchResult && <SearchCards result={m.searchResult} />}
-                      {m.chatDetails?.selected_listing && (
-                        <Link className="chat-selected-listing" to={'/listings/record/' + encodeURIComponent(m.chatDetails.selected_listing.id)}>
-                          <House size={16} /> Xem {m.chatDetails.selected_listing.title} ({m.chatDetails.selected_listing.id})
-                          <ArrowUpRight size={15} />
-                        </Link>
-                      )}
-                      {confirmations.data?.cards.filter(card => card.turn === m.turn).map(card => (
-                        <ConfirmationCard key={card.id} card={card} options={confirmations.data!.options}
-                          actor={actor} conversation={id} disabled={busy} />
-                      ))}
-                      {!!m.chatDetails?.assumptions.length && <Link className="chat-brief-link" to="/search-brief">Chỉnh tiêu chí đã nhớ</Link>}
                       {m.chatDetails?.question?.choices && m.turn === thread.data?.messages.at(-1)?.turn && (
                         <div className="chat-quick-replies" aria-label="Lựa chọn trả lời">
                           {m.chatDetails.question.choices.map((choice) => (
@@ -244,6 +267,29 @@ export function ChatPage({ actor }: { actor: string }) {
                               post.mutate({ id, actor, text: choice.reply, choiceId: choice.id, choiceTurn: m.turn });
                             }}>{choice.label}</button>
                           ))}
+                        </div>
+                      )}
+                      {m.searchResult && <SearchCards result={m.searchResult} />}
+                      {confirmations.data?.cards.filter(card => card.turn === m.turn).map(card => (
+                        <ConfirmationCard key={card.id} card={card} options={confirmations.data!.options}
+                          actor={actor} conversation={id} disabled={busy} />
+                      ))}
+                      {(m.chatDetails?.planVersion || m.chatDetails?.selected_listing || !!m.chatDetails?.assumptions.length) && (
+                        <div className="chat-meta-links">
+                          {m.chatDetails?.planVersion && (
+                            <Link className="chat-brief-link" to={'/evaluation/plans#' + m.chatDetails.planVersion}>
+                              Xem kế hoạch · v{m.chatDetails.planVersion}
+                            </Link>
+                          )}
+                          {m.chatDetails?.selected_listing && (
+                            <Link className="chat-selected-listing" to={'/listings/record/' + encodeURIComponent(m.chatDetails.selected_listing.id)}>
+                              <House size={15} /> Xem {m.chatDetails.selected_listing.title} ({m.chatDetails.selected_listing.id})
+                              <ArrowUpRight size={14} />
+                            </Link>
+                          )}
+                          {!!m.chatDetails?.assumptions.length && (
+                            <Link className="chat-brief-link" to="/search-brief">Chỉnh tiêu chí đã nhớ</Link>
+                          )}
                         </div>
                       )}
                     </div>
@@ -320,19 +366,6 @@ export function ChatPage({ actor }: { actor: string }) {
                 </button>
               </div>
             </div>
-            {!id && (
-              <div className="suggestions">
-                {shortcuts.map(({ icon: Icon, title, text }) => (
-                  <button disabled={busy} key={title} onClick={() => fill(text)}>
-                    <span>
-                      <Icon size={18} />
-                    </span>
-                    {title}
-                    <ArrowUpRight size={15} />
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </main>
       </div>
